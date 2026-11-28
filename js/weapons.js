@@ -19,10 +19,11 @@ const WEAPONS = [
     cd: 0.36, pellets: 1, speed: 0, life: 0, dmg: 34, reach: 76, knock: 260, lift: 120, swing: 0.22, kind: 'melee', shake: 3, sfx: 'sword', hitSfx: 'clang', len: 44, grip: 0, bounds: [-7, 47, -7, 7] },
   { id: 'magnum', name: 'Magnum Revolver', price: 90, desc: 'A huge hand cannon. One BANG goes through 2 zombies.',
     cd: 0.42, pellets: 1, spread: 0.01, speed: 2200, dmg: 48, life: 0.45, knock: 240, pierce: 2, kind: 'slug', shake: 6, sfx: 'magnum', len: 26, grip: 0, kick: 50, bounds: [-6, 28, -8, 11] },
-  { id: 'rifle', name: 'Assault Rifle', price: 120, desc: 'Strong, accurate and fast. A great all-rounder.',
-    cd: 0.12, pellets: 1, spread: 0.03, speed: 1450, dmg: 15, life: 0.65, knock: 55, pierce: 1, kind: 'bullet', shake: 2.2, sfx: 'rifle', len: 37, grip: 18, bounds: [-19, 38, -9, 14] },
-  { id: 'deagle', name: 'Hand Cannon', price: 180, desc: 'A giant .50 pistol. Every BANG hits super hard, but it only goes through 1 zombie.',
-    cd: 0.6, pellets: 1, spread: 0.01, speed: 2400, dmg: 110, life: 0.45, knock: 330, pierce: 1, kind: 'slug', shake: 7, sfx: 'hcannon', len: 26, grip: 0, kick: 90, bounds: [-6, 27, -9, 13] },
+  // 2026-11-28 (the owner: "as weak as a handgun" for a 5.56): 30 damage through 2 zombies (it was 15 through 1).
+  { id: 'rifle', name: 'Assault Rifle', price: 120, desc: 'Strong, accurate and fast. Its rifle rounds go through 2 zombies. A great all-rounder.',
+    cd: 0.12, pellets: 1, spread: 0.03, speed: 1700, dmg: 30, life: 0.6, knock: 70, pierce: 2, kind: 'bullet', shake: 2.2, sfx: 'rifle', len: 37, grip: 18, bounds: [-19, 38, -9, 14] },
+  { id: 'deagle', name: 'Hand Cannon', price: 180, desc: 'A giant .50 pistol. Every BANG hits super hard and goes through 2 zombies.',
+    cd: 0.6, pellets: 1, spread: 0.01, speed: 2400, dmg: 140, life: 0.45, knock: 330, pierce: 2, kind: 'slug', shake: 7, sfx: 'hcannon', len: 26, grip: 0, kick: 90, bounds: [-6, 27, -9, 13] },
   { id: 'bolt', name: 'Bolt-Action Rifle', price: 200, desc: 'A wooden hunting rifle with a scope. Work the bolt, then one big shot that goes through 4 zombies.',
     cd: 1.05, pellets: 1, spread: 0, speed: 3000, dmg: 150, life: 0.62, knock: 280, pierce: 4, kind: 'slug', shake: 5, sfx: 'bolt', len: 50, grip: 22, kick: 30, bounds: [-23, 51, -13, 9] },
   { id: 'hammer', name: 'War Hammer', price: 250, desc: 'Slow but HUGE. Smashes zombies flying and shakes the ground.',
@@ -42,9 +43,10 @@ const WEAPONS = [
     cd: 0.2, pellets: 6, spread: 0.2, speed: 1000, dmg: 8, life: 0.34, knock: 130, pierce: 1, kind: 'pellet', shake: 4, sfx: 'aa12', len: 37, grip: 22, kick: 25, bounds: [-18, 38, -10, 16] },
   { id: 'plasma', name: 'Plasma Rifle', price: 600, desc: 'Shoots glowing plasma balls that burn through 3 zombies.',
     cd: 0.15, pellets: 1, spread: 0.04, speed: 1000, dmg: 24, life: 0.75, knock: 90, pierce: 3, kind: 'plasma', shake: 2, sfx: 'plasma', len: 39, grip: 18, bounds: [-17, 41, -10, 12] },
-  // 2026-11-28 (the owner: "very weak, is it a 7.62x51?"): real rifle rounds now, 40 damage through 3 zombies (it was 11 through 1).
+  // 2026-11-28 (the owner: "very weak, is it a 7.62x51?"): real rifle rounds now, through 3 zombies (it was 11 damage through 1).
+  // 40 damage a bullet was "a little too unfair", so 30.
   { id: 'minigun', name: 'Minigun', price: 700, desc: 'Six spinning barrels firing 7.62 rifle rounds: every bullet hits hard and goes through 3 zombies. Nothing gets close.',
-    cd: 0.05, pellets: 1, spread: 0.09, speed: 1700, dmg: 40, life: 0.5, knock: 70, pierce: 3, kind: 'bullet', shake: 2.2, sfx: 'mini', len: 43, grip: 6, bounds: [-10, 44, -13, 15] },
+    cd: 0.05, pellets: 1, spread: 0.09, speed: 1700, dmg: 30, life: 0.5, knock: 70, pierce: 3, kind: 'bullet', shake: 2.2, sfx: 'mini', len: 43, grip: 6, bounds: [-10, 44, -13, 15] },
   { id: 'glauncher', name: 'Grenade Launcher', price: 750, desc: 'Lobs grenades in an arc. They bounce once, then BOOM! It aims the arc for you at the zombie you shoot at.',
     cd: 0.55, pellets: 1, spread: 0.01, speed: 820, dmg: 230, life: 1.6, knock: 420, pierce: 1, kind: 'gl', radius: 135, lob: 1100, shake: 3, sfx: 'glaunch', len: 30, grip: 15, kick: 30, bounds: [-21, 31, -12, 14] },
   { id: 'incin', name: 'Heavy Incinerator', price: 850, desc: 'A monster flamethrower. Twice as far and way hotter. Melts whole hordes!',

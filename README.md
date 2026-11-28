@@ -118,8 +118,8 @@ You start with a plain 9mm pistol: save up after the first wave for the Pump Sho
 | Rapid SMG | 50 | very fast, small bullets |
 | Sword | 80 | melee: slices everything in front of you |
 | Magnum Revolver | 90 | a huge hand cannon, each shot goes through 2 zombies |
-| Assault Rifle | 120 | strong, accurate, fast |
-| Hand Cannon | 180 | a giant .50 pistol: 110 damage a shot, but it only goes through 1 zombie |
+| Assault Rifle | 120 | strong, accurate, fast: 30 damage a shot, through 2 zombies |
+| Hand Cannon | 180 | a giant .50 pistol: 140 damage a shot, through 2 zombies |
 | Bolt-Action Rifle | 200 | a wooden hunting rifle with a scope: one big shot (150 damage) through 4 zombies, then you work the bolt |
 | War Hammer | 250 | melee: slow but huge, sends zombies flying and shakes the ground |
 | Flamethrower | 300 | short range, burns through crowds |
@@ -129,7 +129,7 @@ You start with a plain 9mm pistol: save up after the first wave for the Pump Sho
 | Laser Sword | 500 | melee: a humming blade of light, super fast with long reach |
 | AA-12 Auto Shotgun | 550 | a fully automatic shotgun: hold fire for a storm of buckshot |
 | Plasma Rifle | 600 | glowing plasma balls that burn through 3 zombies |
-| Minigun | 700 | six spinning barrels of 7.62 rifle rounds: 40 damage a bullet, each going through 3 zombies, about 20 a second |
+| Minigun | 700 | six spinning barrels of 7.62 rifle rounds: 30 damage a bullet, each going through 3 zombies, about 20 a second |
 | Grenade Launcher | 750 | lobs grenades in an arc (it aims the arc for you); they bounce once, then explode |
 | Heavy Incinerator | 850 | a monster flamethrower: twice as far and much hotter |
 | Laser Cannon | 1000 | a GIANT red laser beam: 150 damage to every zombie in a line, right across the screen |

@@ -1,6 +1,6 @@
 'use strict';
-// Vehicles: a level with  vehicle: 'truck'  (Highway Escape) or  vehicle: 'heli'  (Sky Escape) in js/levels.js.
-// p.veh = 'truck' or 'heli', p.vface = which way it faces, p.facing = which way you aim.
+// Vehicles: a level with  vehicle: 'truck'  (Highway Escape), 'heli' (Sky Escape) or 'boat' (River Escape) in js/levels.js.
+// p.veh = 'truck', 'heli' or 'boat', p.vface = which way it faces, p.facing = which way you aim.
 //
 // TRUCKS: every player drives their own pickup truck and stands in the back with all their guns:
 //   left/right  drive (the truck turns round when you change direction)   jump  the truck hops
@@ -11,6 +11,10 @@
 // HELICOPTERS: every player flies their own helicopter and stands in its open side door:
 //   left/right  fly   jump  go up   down  go down   (let go and it hovers)   fire  shoot, in front, behind or straight down
 // Fly low and fast to chop zombies (and crows) with the rotor. Big ones knock you back.
+//
+// BOATS: every player drives their own speedboat on the river and stands behind its windshield:
+//   left/right  drive (it glides on when you let go)   jump  hop over a wave   fire  shoot in front OR behind
+// Ram the zombies wading in the water! Bites rock a truck or a boat but don't throw it (rocked, VEHICLE_HIT).
 // Also here: the highway's backgrounds (THEMES.highway).
 
 
@@ -31,19 +35,34 @@ const HELI = {
   hover: 160,         // how high you start
   ram: 200,           // the slowest speed that still chops zombies
 };
+const BOAT = {
+  w: 150, h: 92,      // size (the zombies bite the boat, and you)
+  bed: 40,            // how high the deck is: you stand on it, above the water (WATER, js/river.js)
+  max: 560, accel: 720, brake: 1300, glide: 210,   // a boat glides on when you let go
+  jump: 520,          // hop over a wave
+  ram: 150,           // the slowest speed that still rams zombies
+};
 const TRUCK_COLS = ['#c8372b', '#2f6fd8', '#3aa860', '#e8a020'];   // one color for each player
+// A bite on a truck or a boat: it's armored, so you only get VEHICLE_HIT of the damage, and it isn't thrown
+// into the air (it used to bounce and lose all its speed on every bite). It just gets a small push and a wobble.
+const VEHICLE_HIT = 0.6;
+function rocked(p, dir, knock) {
+  p.vx += dir * 60 * Math.min(knock, 1.5);
+  p.rock = 1;   // the wobble (drawTruck, drawBoat)
+}
 // Where you stand: dx = how far back from the middle (in the truck bed, or the helicopter's door), up = how high your feet are.
-const RIDE = { truck: { dx: -25, up: TRUCK.bed }, heli: { dx: -4, up: 16 } };
+const RIDE = { truck: { dx: -25, up: TRUCK.bed }, heli: { dx: -4, up: 16 }, boat: { dx: -16, up: BOAT.bed } };
 const riderX = p => p.x + (p.vface || 1) * RIDE[p.veh].dx;
 const riderUp = p => RIDE[p.veh].up;
 
 function enterVehicle(p, kind) {
-  const V = kind === 'heli' ? HELI : TRUCK;
-  p.veh = kind === 'heli' ? 'heli' : 'truck'; p.vface = p.facing || 1; p.w = V.w; p.h = V.h;
+  const V = kind === 'heli' ? HELI : kind === 'boat' ? BOAT : TRUCK;
+  p.veh = kind === 'heli' || kind === 'boat' ? kind : 'truck'; p.vface = p.facing || 1; p.w = V.w; p.h = V.h;
   if (p.veh === 'heli') { p.y = p.prevY = GROUND - HELI.hover; p.onGround = false; }
 }
 
 function driveTruck(p, dt) {
+  p.rock = Math.max(0, (p.rock || 0) - dt * 3);
   const move = (held(p, 'right') ? 1 : 0) - (held(p, 'left') ? 1 : 0);
   if (move) {
     p.vx += move * (p.vx * move < 0 ? TRUCK.brake : TRUCK.accel) * dt * (p.onGround ? 1 : 0.4);
@@ -86,9 +105,30 @@ function flyHeli(p, dt) {
   if (p.y > GROUND - 80 && Math.random() < dt * 20) dust(p.x + rand(-50, 50), GROUND, 1, '#c8c0d8');   // the rotor blows the dust up
   ramZombies(p);
 }
-// Run them over (or chop them with the rotor)! Only what's in front, the way you're moving, gets hit.
+function driveBoat(p, dt) {
+  p.rock = Math.max(0, (p.rock || 0) - dt * 3);
+  const move = (held(p, 'right') ? 1 : 0) - (held(p, 'left') ? 1 : 0);
+  if (move) { p.vx += move * (p.vx * move < 0 ? BOAT.brake : BOAT.accel) * dt; p.vface = move; }
+  else p.vx = approach(p.vx, 0, BOAT.glide * dt);
+  p.vx = clamp(p.vx, -BOAT.max, BOAT.max);
+  p.jumpBuf -= dt;
+  if (p.jumpBuf > 0 && p.onGround) { p.vy = -BOAT.jump; p.onGround = false; p.jumpBuf = 0; splash(p.x - p.vface * 40, 8); Sound.play('jump', p.x); }
+  p.vy = Math.min(p.vy + GRAV * dt, 1400);
+  const lo = 70, hi = G.level.worldW - 70;
+  p.x += p.vx * dt;
+  if (p.x < lo || p.x > hi) { p.x = clamp(p.x, lo, hi); p.vx = 0; }
+  p.prevY = p.y; p.y += p.vy * dt; p.onPlat = null;   // a boat floats past docks and rafts, it never climbs onto them
+  if (p.y >= GROUND) {
+    if (!p.onGround && p.vy > 350) { splash(p.x, 16); Sound.play('splash', p.x); G.shake = Math.max(G.shake, 4); }
+    p.y = GROUND; p.vy = 0; p.onGround = true;
+  } else p.onGround = false;
+  p.walkT += dt * 30;   // the propeller
+  if (Math.abs(p.vx) > 160 && p.onGround && Math.random() < dt * 16) dust(p.x - p.vface * 74, GROUND - WATER, 1, '#dff4ff');   // the wake
+  ramZombies(p);
+}
+// Run them over (or chop them with the rotor, or ram them with the boat)! Only what's in front, the way you're moving, gets hit.
 function ramZombies(p) {
-  const heli = p.veh === 'heli', V = heli ? HELI : TRUCK, sp = Math.abs(p.vx), dir = Math.sign(p.vx);
+  const heli = p.veh === 'heli', V = heli ? HELI : p.veh === 'boat' ? BOAT : TRUCK, sp = Math.abs(p.vx), dir = Math.sign(p.vx);
   if (sp < V.ram) return;
   for (const z of G.zombies) {
     if (z.dead || (z.T.fly && !heli) || z.ramCd > 0) continue;
@@ -120,6 +160,7 @@ function ramZombies(p) {
 function drawTruck(c, p, front) {
   const col = p.dead ? '#4a4650' : TRUCK_COLS[p.id % TRUCK_COLS.length], dark = shade(col, -0.32), light = shade(col, 0.18);
   c.save(); c.translate(p.x, p.y + (p.onGround && Math.abs(p.vx) > 200 ? Math.sin(G.t * 30) * 0.8 : 0)); c.scale((p.vface || 1) * TRUCK.scale, TRUCK.scale);
+  if (p.rock > 0) c.rotate(Math.sin(G.t * 38) * 0.03 * p.rock);   // rocking after a bite (rocked)
   if (!front) { fillRR(c, -58, -54, 56, 28, 3, shade(col, -0.55)); c.restore(); return; }
   if (!p.dead) {   // headlights shining ahead
     c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,180,0.09)';
@@ -176,6 +217,37 @@ function drawChopper(c, p, front) {
   for (const a of p.dead ? [0.4] : [G.t * 40 + p.id, G.t * 40 + p.id + Math.PI / 2]) { const w = 116 * Math.cos(a); fillRR(c, Math.min(0, w), -92, Math.abs(w), 4, 2, 'rgba(50,50,60,0.85)'); }
   if (p.dead) {   // a crashed helicopter smokes
     for (let k = 0; k < 4; k++) { const ph = (G.t * 0.7 + k / 4) % 1; c.globalAlpha = (1 - ph) * 0.5; circle(c, 10 + ph * 10, -70 - ph * 50, 6 + ph * 12, '#3a3640'); }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+// The player's speedboat, in two layers like the truck: front = false is the deck behind you,
+// front = true is the hull, the windshield and the outboard motor. The keel is under the water (WATER, js/river.js).
+function drawBoat(c, p, front) {
+  const col = p.dead ? '#4a4650' : TRUCK_COLS[p.id % TRUCK_COLS.length], dark = shade(col, -0.32), light = shade(col, 0.2);
+  const bob = p.onGround ? Math.sin(G.t * 3.2 + p.id) * 2 : 0;
+  const tilt = (p.onGround ? Math.sin(G.t * 2.1 + p.id) * 0.02 - clamp(Math.abs(p.vx) / BOAT.max, 0, 1) * 0.05 : clamp(-(p.vy || 0) / 2600, -0.12, 0.12))   // the bow lifts when it goes fast
+    + (p.rock > 0 ? Math.sin(G.t * 38) * 0.03 * p.rock : 0);
+  c.save(); c.translate(p.x, p.y + bob); c.scale(p.vface || 1, 1); c.rotate(tilt);
+  if (!front) { fillRR(c, -64, -62, 118, 9, 4, shade(col, -0.55)); c.restore(); return; }
+  c.fillStyle = col; c.beginPath();                                    // the hull
+  c.moveTo(-70, -60); c.lineTo(56, -60); c.quadraticCurveTo(78, -60, 88, -70); c.quadraticCurveTo(76, -22, 44, 0); c.lineTo(-62, 0); c.closePath(); c.fill();
+  c.fillStyle = '#f4f2ec'; c.beginPath(); c.moveTo(-70, -52); c.lineTo(66, -52); c.quadraticCurveTo(76, -50, 82, -56); c.lineTo(80, -48); c.quadraticCurveTo(72, -44, 64, -45); c.lineTo(-69, -45); c.closePath(); c.fill();   // white stripe
+  c.fillStyle = dark; c.beginPath(); c.moveTo(-64, -18); c.lineTo(58, -18); c.quadraticCurveTo(50, -6, 44, 0); c.lineTo(-62, 0); c.closePath(); c.fill();   // the bottom, under water
+  c.fillStyle = light; c.fillRect(-68, -60, 122, 3);
+  for (const fx of [-36, 10]) { c.fillStyle = '#1c1c22'; c.beginPath(); c.ellipse(fx, -54, 7, 4, 0, 0, Math.PI * 2); c.fill(); }   // bumpers
+  c.fillStyle = 'rgba(170,220,255,0.5)'; poly(c, [6, -60, 20, -82, 32, -82, 30, -60]);   // the windshield
+  c.strokeStyle = '#2a2a30'; c.lineWidth = 2; c.beginPath(); c.moveTo(6, -60); c.lineTo(20, -82); c.lineTo(32, -82); c.lineTo(30, -60); c.stroke();
+  fillRR(c, -90, -78, 22, 32, 8, '#c8ccd4');                         // the outboard motor: a shiny cowling
+  fillRR(c, -90, -60, 22, 12, 3, '#4a4e58');
+  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-86, -74, 3, 12);
+  c.fillStyle = '#3a3c44'; c.fillRect(-81, -46, 6, 44);
+  if (!p.dead) { c.fillStyle = 'rgba(200,230,255,0.45)'; c.beginPath(); c.ellipse(-78, -4, 3, 9 * Math.abs(Math.sin(p.walkT || 0)) + 2, 0, 0, Math.PI * 2); c.fill(); }   // the propeller
+  c.fillStyle = '#3a3a40'; c.fillRect(-66, -100, 2, 40);             // a little flag on the back
+  poly(c, [-64, -100, -46 + Math.sin(G.t * 8) * 2, -95, -64, -90], col);
+  if (p.dead) {   // a sunk boat smokes
+    for (let k = 0; k < 4; k++) { const ph = (G.t * 0.7 + k / 4) % 1; c.globalAlpha = (1 - ph) * 0.5; circle(c, -74 + ph * 10, -80 - ph * 50, 6 + ph * 12, '#3a3640'); }
     c.globalAlpha = 1;
   }
   c.restore();

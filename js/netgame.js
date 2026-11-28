@@ -145,7 +145,7 @@ const NetGame = {
     if (this.sendT > 0) return;
     // If the network is busy, wait for it instead of skipping, so no effects or sounds get lost.
     if (Net.inflight > 2) return;
-    this.sendT = G.state === 'lobby' || G.state === 'shop' ? 0.2 : 0.04;
+    this.sendT = G.state === 'lobby' || G.state === 'shop' || G.state === 'map' ? 0.2 : 0.04;
     Net.send(this.snapshot());
   },
   snapshot() {
@@ -164,6 +164,7 @@ const NetGame = {
     s.es = G.shots.map(q => [SHOT_IDS.indexOf(q.kind), Math.round(q.x), Math.round(q.y), r1(q.rot)]);
     s.kc = [G.run.kills, G.killGoal];
     if (G.state === 'rescue') s.rs = [r2(G.rescueT), Math.round(G.rescueX)];   // the ending (js/rescue.js)
+    if (G.state === 'map') s.mp = [r2(G.mapT), G.mapFrom];   // the escape map between levels (js/escape.js)
     if (G.finale) s.fn = [r2(G.finale.t), Math.round(G.finale.x), Math.round(G.finale.bx), Math.round(G.finale.gx), r2(G.finale.endT),
       Math.round(G.finale.jx), Math.round(G.finale.hx), r2(G.finale.slow)];   // the twist (js/finale.js): where the jets and heavy bombers aim, slow motion
     s.ba = G.barrels.map(b => [BARREL_IDS.indexOf(b.kind), r1(b.fly ? b.cx : b.x), r1(b.fly ? b.cy : b.y), r2(b.rot), (b.gone ? 1 : 0) | (b.fly ? 2 : 0) | (b.armed ? 4 : 0),
@@ -241,6 +242,7 @@ const NetGame = {
     G.shots = (s.es || []).map(a => ({ kind: SHOT_IDS[a[0]] || 'snow', x: a[1], y: a[2], rot: a[3] || 0 }));
     if (Array.isArray(s.kc)) G.netKills = s.kc;
     if (Array.isArray(s.rs)) [G.rescueT, G.rescueX] = s.rs;
+    if (Array.isArray(s.mp) && s.mp.length === 2 && s.mp.every(Number.isFinite)) [G.mapT, G.mapFrom] = [s.mp[0], s.mp[1] | 0];   // the escape map
     if (Array.isArray(s.fn) && s.fn.every(Number.isFinite)) {
       const F = G.finale = G.finale || {};
       [F.t, F.x, F.bx, F.gx, F.endT] = s.fn; F.jx = s.fn[5] ?? F.x; F.hx = s.fn[6] ?? F.x; F.slow = clamp(s.fn[7] || 1, 0.1, 1);
@@ -292,6 +294,7 @@ const NetGame = {
     const slow = (G.finale && G.finale.slow) || 1;   // slow motion in the air strike
     updateFX(dt * slow);
     if (G.finale) { G.finale.t += dt * slow; if (G.finale.t >= FIN.gun && (!G.finale.endT || G.finale.t < G.finale.endT + 3.5)) Sound.hold('gunships', 'rotor', true, G.finale.gx); }
+    if (G.state === 'map') G.mapT = (G.mapT || 0) + dt;   // the escape map (js/escape.js)
     if (G.state === 'rescue') { G.rescueT = (G.rescueT || 0) + dt; Sound.hold('rotor', 'rotor', G.rescueT < RESCUE_TIME - 1, heliPos(G.rescueT).x); }
     for (const p of G.players) {
       Sound.hold('flame' + p.id, p.weapon === 'incin' ? 'inferno' : 'flame', p.firing && !p.dead && isFlame(WMAP[p.weapon].kind), p.x);

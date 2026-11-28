@@ -53,6 +53,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !Ne
 function onKey(k) {
   Sound.init();
   if (k === 'm') { Sound.setMuted(!save.muted); toast(save.muted ? 'Sound off' : 'Sound on'); return; }
+  if (G.state === 'map') { skipEscapeMap(); return; }   // any key goes on from the escape map
   if (Net.isGuest) {   // a Wi-Fi guest sends key presses to the host
     if (!PLAYING.includes(G.state)) return;
     const c = CONTROLS.solo;
@@ -88,6 +89,7 @@ function toGame(e) {
 const mousePlayer = () => G.players.find(p => p.ctrl.mouse && !p.remote);
 canvas.addEventListener('pointerdown', e => {
   Sound.init();
+  if (G.state === 'map') { skipEscapeMap(); return; }   // a click or a tap goes on from the escape map
   if (e.pointerType === 'touch') return;   // phones and tablets use the on-screen buttons (auto-aim)
   toGame(e);
   if (e.button === 2) {   // right-click throws a grenade at the mouse
@@ -517,7 +519,7 @@ function afterClear() {
   writeSave();
   if (G.levelDone) {
     if (G.levelIndex === LEVELS.length - 1) startRescue();   // the helicopter comes for you (js/rescue.js)
-    else openShop({ level: G.levelIndex + 1, wave: 0 });
+    else startEscapeMap(G.levelIndex);   // the map of your escape so far, then the shop (js/escape.js)
   } else openShop({ level: G.levelIndex, wave: G.waveIndex + 1 });
 }
 
@@ -569,6 +571,7 @@ function update(dt) {
 function render() {
   const c = ctx, L = G.level;
   c.setTransform(RES, 0, 0, RES, 0, 0);
+  if (G.state === 'map') { drawEscapeMap(c); drawToast(c); return; }   // between levels (js/escape.js)
   drawBackdrop(c, L, G.camX);
   c.save();
   if (G.shake > 0) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
@@ -580,7 +583,7 @@ function render() {
     drawPools(c);
     drawBarrels(c, false);
     for (const z of G.zombies) if (!z.dead) drawShadow(c, z.x, z.y, z.w);
-    for (const p of G.players) if (!p.dead) drawShadow(c, p.x, p.y, p.veh === 'truck' ? 112 : p.veh ? 96 : 26);
+    for (const p of G.players) if (!p.dead && p.veh !== 'boat') drawShadow(c, p.x, p.y, p.veh === 'truck' ? 112 : p.veh ? 96 : 26);
     for (const z of G.zombies) if (z.dead) drawZombie(c, z);
     for (const z of G.zombies) if (!z.dead) drawZombie(c, z);
     drawSlimeFeet(c);
@@ -1147,6 +1150,7 @@ function step(dt) {
   if (Net.isGuest) NetGame.guestTick(dt);
   else if (PLAYING.includes(G.state)) update(dt * k);
   else if (G.state === 'rescue') updateRescue(dt);
+  else if (G.state === 'map') updateEscapeMap(dt);   // between levels (js/escape.js)
   else if (G.state === 'title' || G.state === 'lobby') {
     G.camX = (Math.sin(G.t * 0.06) * 0.5 + 0.5) * Math.max(0, G.level.worldW - W);
     for (const c of G.coins) { c.spin += dt * 6; if (c.float) c.y = c.baseY + Math.sin(G.t * 3 + c.x * 0.05) * 3; }

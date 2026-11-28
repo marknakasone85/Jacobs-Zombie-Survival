@@ -129,6 +129,9 @@ const ZTYPES = {
   // The Mega Mascot (Shopping Mall): a giant zombie in a fluffy pink bunny costume. Hops and belly-flops the floor.
   mascot: { name: 'The Mega Mascot', body: 'mascot', boss: true, hop: [460, 560], hopGap: [0.6, 1.0], w: 90, h: 160, hp: 2800, speed: [80, 90], dmg: 30, coins: [65, 75], jump: 640, mass: 12, atk: 1.1, eye: '#ff2e2e', heart: 1,
     skins: ['#f4a8c8'], shirts: ['#ffffff'] },
+  // River Escape (js/river.js): a giant zombie catfish that leaps out of the water, lands with a SPLASH and spits out old junk.
+  catfish: { name: 'Old Whiskers', body: 'catfish', boss: true, throws: 'junk', hop: [520, 620], hopGap: [0.9, 1.4], w: 190, h: 100, hp: 2800, speed: [70, 80], dmg: 32, coins: [70, 80], jump: 640, mass: 12, atk: 1.1, eye: '#ffe14a', heart: 1,
+    skins: ['#7a8a5a'], shirts: ['#d8d0a8'] },
 };
 // How hard each kind of animal knocks you back when it hits you.
 const KNOCK = { sheep: 1.4, roo: 1.9, bear: 1.5, mower: 1.8, rat: 1.4, yeti: 1.6, gator: 1.8 };
@@ -211,6 +214,7 @@ function updateZombies(dt) {
     if (z.T.fly) { updateFlyer(z, target, dt); zombieGroan(z, dt); continue; }
     let sp = z.speed * (0.8 + 0.25 * Math.sin(G.t * 3 + z.phase)) * (z.rage > 0 ? SCREAM.fast : 1);
     if (z.T.scuttle) sp *= Math.sin(G.t * 5 + z.phase * 3) > -0.2 ? 1.5 : 0.1;   // crabs: quick bursts, then a stop
+    if (G.level.water && !z.T.boss) sp *= 0.8;   // wading through the river (js/river.js)
     if (target) {
       const dx = target.x - z.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
       const charging = z.chargeT > 0;
@@ -238,7 +242,7 @@ function updateZombies(dt) {
       if (z.T.throws && !stuck) bossThrowAI(z, target, adx, dir, dt);   // snowballs, goo and junk (js/bosses.js)
       if (z.T.bomb) bombieAI(z, target, adx);         // lights the fuse when it's close (js/specials.js)
       if (z.T.scream) screamAI(z, target, adx, dir, dt);   // stops and SCREAMS now and then
-      if ((body === 'roo' || body === 'slime' || body === 'mascot') && !stuck) rooHop(z, target, adx, dir, sp, dt);   // slime blobs and the Mega Mascot hop too
+      if ((body === 'roo' || body === 'slime' || body === 'mascot' || body === 'catfish') && !stuck) rooHop(z, target, adx, dir, sp, dt);   // slime blobs and the Mega Mascot hop too
       else if (!stuck && z.onGround && !(z.chargeT > 0) && !(z.windT > 0) && !(z.throwT > 0) && !(z.fuse > 0) && !(z.screamT > 0)) {
         if (target.y < z.y - 24 && adx < 170 && z.jumpCd <= 0) {
           // You're up on something: try to jump up after you.
@@ -263,7 +267,7 @@ function updateZombies(dt) {
     land(z);
     if (z.stomping && z.onGround) { z.stomping = false; bossStomp(z); }
     // King Roo (and the Sludge Monster) shake the ground when they land from a big hop.
-    if ((body === 'roo' || body === 'slime' || body === 'mascot') && z.T.boss && z.onGround && z.wasAir) { z.stompCd -= 1; if (z.stompCd <= 0) { bossStomp(z); z.stompCd = 3; } }
+    if ((body === 'roo' || body === 'slime' || body === 'mascot' || body === 'catfish') && z.T.boss && z.onGround && z.wasAir) { z.stompCd -= 1; if (z.stompCd <= 0) { bossStomp(z); z.stompCd = 3; } }
     if (body === 'slime' && z.onGround && z.wasAir) slimeLand(z);   // splat! (js/specials.js)
     z.wasAir = !z.onGround;
     z.walkT += dt * (Math.abs(z.vx) / 12 + 0.6);
@@ -368,12 +372,13 @@ function bossStomp(z) {
   G.shake = Math.max(G.shake, 12);
   dust(z.x - 30, z.y, 8); dust(z.x + 30, z.y, 8);
   ring(z.x, z.y - 4, 230, '#c8f0a0', 0.45);
+  if (G.level.water) splash(z.x, 26);   // it landed in the river (js/river.js)
   Sound.play('stomp', z.x);
   if (Math.random() < 0.5) Sound.zombie(z, 'groan');
   for (const p of G.players) {
     if (!p.dead && p.onGround && Math.abs(p.x - z.x) < 240 && Math.abs(p.y - z.y) < 10) {
       hurtPlayer(p, 14, p.x >= z.x ? 1 : -1);
-      p.vy = -520;
+      if (!p.veh) p.vy = -520;   // a truck or boat just rocks (js/vehicles.js, rocked)
     }
   }
 }
@@ -522,7 +527,7 @@ function drawZombieBars(c) {
 // ---- Zombie animals -------------------------------------------------------
 // Each one is drawn facing right with its feet at (0, 0), at its normal size (BASE_H tall), then scaled.
 const BASE_H = { dog: 30, sheep: 42, roo: 78, crow: 22, bear: 66, mower: 100, rat: 70, yeti: 146, gator: 64, bat: 20, slime: 36,
-  penguin: 34, snake: 14, spider: 26, crab: 22, gull: 22, mascot: 160 };
+  penguin: 34, snake: 14, spider: 26, crab: 22, gull: 22, mascot: 160, catfish: 66 };
 function zEye(c, x, y, r, col, dead) {
   if (dead) {
     c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.1;
@@ -546,7 +551,7 @@ function drawAnimal(c, z) {
   c.scale(z.facing * s, s);
   const atk = z.atkAnim > 0 ? Math.sin((1 - z.atkAnim / 0.35) * Math.PI) : 0;
   ({ dog: drawDog, sheep: drawSheep, roo: drawRoo, crow: drawCrow, bear: drawBear, mower: drawMower, rat: drawRat, yeti: drawYeti, gator: drawGator, bat: drawBat, slime: drawSlimeBlob,
-    penguin: drawPenguin, snake: drawSnake, spider: drawSpider, crab: drawCrab, gull: drawGull, mascot: drawMascot })[b](c, z, col, atk);
+    penguin: drawPenguin, snake: drawSnake, spider: drawSpider, crab: drawCrab, gull: drawGull, mascot: drawMascot, catfish: drawCatfish })[b](c, z, col, atk);
   c.restore();
 }
 function dogLeg(c, x, y, ang, color, len = 14) {

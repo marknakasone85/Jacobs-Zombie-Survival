@@ -180,6 +180,16 @@ const Sound = (() => {
       click(b, 0.66, 1500, 1.2);                                                         // bolt forward
       tink(b, 0.9, 0.05);
     },
+    bolt(x) {   // the Bolt-Action Rifle: a sharp crack, then the bolt goes up, back, forward and down
+      const b = bus(x, 1.0, 0.35, 0.35), p = shaper(b, punch);
+      nz(p, { dur: 0.012, type: 'highpass', f0: 2200, vol: 1.2 });
+      nz(p, { dur: 0.3, f0: 7000, f1: 260, vol: 1.0 });
+      osc(p, { dur: 0.32, f0: 120, f1: 36, vol: 0.95 });
+      click(b, 0.42, 2600, 0.9);                                                         // bolt up and back
+      nz(b, { at: 0.47, dur: 0.06, type: 'bandpass', f0: 3400, f1: 2400, q: 3, vol: 0.2 });
+      click(b, 0.58, 1800, 1.0);                                                         // bolt forward and down
+      tink(b, 0.8, 0.045);
+    },
     aa12(x) {   // a shotgun blast, but no pump: the next shell is in already
       const b = bus(x, 0.95, 0.3, 0.2), p = shaper(b, punch);
       nz(p, { dur: 0.01, type: 'highpass', f0: 2600, vol: 1.1 });
@@ -455,6 +465,7 @@ const Sound = (() => {
     crab: { f0: [260, 320], shift: 1.2, rasp: 0.5, raspHz: 40, breath: 0.4, vol: 0.32 },
     gull: { f0: [560, 700], shift: 1.5, rasp: 0.7, raspHz: 60, breath: 0.3, vol: 0.34 },   // squawks like a crow, only higher
     mascot: { f0: [60, 72], shift: 0.7, rasp: 1, raspHz: 16, breath: 0.6, vol: 0.75 },     // a muffled roar inside a costume
+    catfish: { f0: [52, 62], shift: 0.68, rasp: 1, raspHz: 10, breath: 0.75, vol: 0.75 },  // a deep, gurgly roar
   };
   function squelch(x, vol = 0.5) { const b = bus(x, vol, 0.05); nz(b, { dur: 0.05, type: 'bandpass', f0: rand(500, 900), q: 1.2, vol: 0.9 }); osc(b, { dur: 0.05, f0: 140, f1: 70, vol: 0.4 }); }
   function splat(x) { const b = bus(x, 0.7, 0.15); nz(b, { at: 0.05, dur: 0.25, f0: 900, f1: 90, vol: 1 }); osc(b, { at: 0.05, dur: 0.12, f0: 120, f1: 50, vol: 0.5 }); }
@@ -463,6 +474,7 @@ const Sound = (() => {
     const big = boss ? 1.5 : 1;
     if (body === 'gull') body = 'crow';      // a seagull squawks like a crow (its own, higher voice)
     if (body === 'mascot') body = 'bear';    // the Mega Mascot roars like a bear
+    if (body === 'catfish') body = 'bear';   // so does Old Whiskers, only gurglier (its own voice in AV)
     const clicks = (at, n, gap, f0) => { const b = bus(x, 0.5, 0.05); for (let i = 0; i < n; i++) click(b, at + i * gap, f0 + Math.random() * 600, 0.9, 8); };
     if (body === 'dog') {
       const bark = (at, loud = 1) => V({ f0: f * 3, f1: f * 2.3, dur: 0.13, from: 'ah', to: 'uh', atk: 0.005, at, vol: v.vol * 1.3 * loud, rasp: 0.5, wet: 0.35, echo: 0.2 });
@@ -699,6 +711,7 @@ const Sound = (() => {
     stomp(x) { const b = bus(x, 1.1, 0.4, 0.2), p = shaper(b, punch); nz(p, { dur: 0.6, f0: 500, f1: 40, vol: 1 }); osc(b, { dur: 0.5, f0: 60, f1: 25, vol: 1.1 }); },
     jump(x) { const b = bus(x, 0.35, 0.05); nz(b, { dur: 0.1, type: 'bandpass', f0: 700, f1: 1500, q: 1, vol: 0.5 }); },
     land(x) { const b = bus(x, 0.4, 0.05); nz(b, { dur: 0.08, f0: 600, f1: 100, vol: 0.8 }); },
+    splash(x) { const b = bus(x, 0.6, 0.2); nz(b, { dur: 0.4, f0: 2600, f1: 280, vol: 0.9 }); nz(b, { at: 0.04, dur: 0.28, type: 'highpass', f0: 3200, vol: 0.3 }); osc(b, { dur: 0.1, f0: 95, f1: 40, vol: 0.35 }); },   // into the river
     swap(x) { const b = bus(x, 1, 0.1); click(b, 0, 2200, 2.5); click(b, 0.08, 1500, 3); },
     coin() { const b = bus(undefined, 1, 0.15); osc(b, { type: 'square', dur: 0.06, f0: 988, vol: 0.3 }); osc(b, { type: 'square', at: 0.05, dur: 0.16, f0: 1319, vol: 0.3 }); osc(b, { at: 0.05, dur: 0.25, f0: 2638, vol: 0.12 }); },
     heal() { const b = bus(undefined, 0.5, 0.2); osc(b, { dur: 0.12, f0: 520, vol: 0.4 }); osc(b, { at: 0.08, dur: 0.22, f0: 780, vol: 0.4 }); },
@@ -711,8 +724,12 @@ const Sound = (() => {
     buy() { const b = bus(undefined, 0.5, 0.2); click(b, 0, 2000, 1); [660, 880, 1320].forEach((f, i) => osc(b, { type: 'triangle', at: 0.05 + i * 0.07, dur: 0.12, f0: f, vol: 0.35 })); },
     nope() { const b = bus(undefined, 0.4, 0.1); osc(b, { type: 'square', dur: 0.15, f0: 160, f1: 120, vol: 0.2 }); },
     click() { const b = bus(undefined, 0.4, 0.05); osc(b, { type: 'triangle', dur: 0.05, f0: 700, vol: 0.3 }); },
+    // The escape map between levels (js/escape.js): the paper unfolding, the marker drawing the route, a ping at the next stop.
+    paper() { const b = bus(undefined, 0.6, 0.15); for (let i = 0; i < 7; i++) nz(b, { at: i * 0.05 + Math.random() * 0.02, dur: 0.05 + Math.random() * 0.06, type: 'bandpass', f0: 2200 + Math.random() * 2600, f1: 1400, q: 1.1, vol: 0.32 }); },
+    scribble() { const b = bus(undefined, 0.45, 0.05); for (let i = 0; i < 10; i++) nz(b, { at: i * 0.075, dur: 0.055, type: 'bandpass', f0: 3800 + (i % 2) * 1700, f1: 2800, q: 4, vol: 0.13 }); },
+    pin() { const b = bus(undefined, 0.45, 0.3); [880, 1320].forEach((f, i) => osc(b, { type: 'triangle', at: i * 0.09, dur: 0.22, f0: f, vol: 0.3 })); },
   };
-  const LIMITS = { coin: 45, hurt: 100, mini: PHONE ? 70 : 0, smg: PHONE ? 70 : 0, land: 80, clang: 50, zap: 40, thud: 60, splat: 60, clink: 60, crack: 50, beep: 80, drumhit: 60, slime: 70, fuse: 60, scream: 250, bigboom: PHONE ? 300 : 70 };   // phones: at most about 3 big booms a second (the bomb run)
+  const LIMITS = { coin: 45, hurt: 100, mini: PHONE ? 70 : 0, smg: PHONE ? 70 : 0, land: 80, clang: 50, zap: 40, thud: 60, splat: 60, clink: 60, crack: 50, beep: 80, drumhit: 60, slime: 70, splash: 80, fuse: 60, scream: 250, bigboom: PHONE ? 300 : 70 };   // phones: at most about 3 big booms a second (the bomb run)
   const EXTRAS = new Set(['coin', 'jump', 'land', 'clang', 'thud', 'zap', 'splat', 'clink', 'crack', 'drumhit']);   // can wait when it's busy
   function play(name, x, extra) {
     if (Rec.on && FX[name]) Rec.push('au', 'p', [name, x === undefined ? null : Math.round(x), extra]);

@@ -11,6 +11,7 @@
 //              barrels trailer canopy rock container tank tower bunker stand wagon stage boxes
 //              haybales tractor barn coop ute watertank termite shack cage kiosk rockpile train statue
 //              taxi cart (js/bigcity.js)  pipe catwalk junk (js/sewer.js)  lifeguard hut boat fountain display carousel (js/beachmall.js)
+//              dock raft wreck (js/river.js)
 //   coins      extra coins lying around: [x, heightAboveGround, howMany]  (every platform gets a row too)
 //   bigCoins   shiny 10-coins in hard places: [x, heightAboveGround]
 //   barrels    things to shoot that go BOOM (js/barrels.js): [kind, x]
@@ -23,8 +24,9 @@
 //              with tricks (js/specials.js): bombie (Bomb Carrier) thrower riot (shield) screamer
 //              sewer creatures: rat bat croc (Baby Gator) slime (splits into two little blobs)
 //              more creatures (js/creatures.js): penguin snake spider crab gull mannequin
-//   bosses also: 'capcrab' (Captain Crab) and 'mascot' (The Mega Mascot)
-//   vehicle    'truck' = everyone drives a truck, 'heli' = everyone flies a helicopter (js/vehicles.js).  start = where the players start (x)
+//   bosses also: 'capcrab' (Captain Crab), 'mascot' (The Mega Mascot) and 'catfish' (Old Whiskers, js/river.js)
+//   vehicle    'truck' = everyone drives a truck, 'heli' = everyone flies a helicopter, 'boat' = everyone drives a speedboat (js/vehicles.js).
+//              start = where the players start (x).  water: true = the zombies wade in a river (js/river.js)
 //   finale     true = after the last wave comes the twist: a flood of zombies, then jets, a bomber and gunships (js/finale.js)
 //   New levels go BEFORE the last one (the last level ends with the rescue), and the save needs moving: see loadSave in js/util.js.
 //   The ending after the last level (the rescue helicopter) is in js/rescue.js.
@@ -261,8 +263,25 @@ const LEVELS = [
     ],
   },
   {
+    // The boat level: vehicle 'boat' = everyone drives a speedboat (js/vehicles.js) on the river (js/river.js).
+    // water: true = the zombies wade (the water is drawn over their legs). About 1,100 zombies with one player.
+    name: 'River Escape', blurb: 'The sewer pipe comes out at the river, and there is a speedboat! Ram the zombies wading after you, blast the ones on the docks... and look out for Old Whiskers.', theme: 'river',
+    vehicle: 'boat', water: true, start: 500, worldW: 7000, hp: 3.35, speed: 1.3, boss: 'Old Whiskers', bossType: 'catfish', bossLine: 'A GIANT zombie catfish! When it leaps, get out of the way!',
+    platforms: [['dock', 900, 230], ['raft', 1650, 140], ['wreck', 2350, 170], ['dock', 3100, 260], ['raft', 3900, 140], ['wreck', 4600, 170], ['dock', 5350, 230], ['raft', 6150, 140]],
+    coins: [[650, 60, 4], [1350, 70, 4], [2000, 60, 4], [2750, 70, 4], [3550, 60, 4], [4300, 70, 4], [5000, 60, 4], [5800, 70, 4], [6550, 60, 3]],
+    bigCoins: [[1015, 190], [3230, 200], [5465, 190]],
+    barrels: [['boom', 700], ['zap', 1450], ['oil', 2150], ['boom', 2850], ['acid', 3600], ['gas', 4350], ['zap', 5100], ['ice', 5850], ['boom', 6500]],
+    waves: [
+      { mix: { walker: 90, runner: 40, crow: 15, bat: 15 }, every: 0.17, max: 34 },
+      { mix: { walker: 90, runner: 40, gull: 20, leaper: 20, bombie: 10, thrower: 10 }, every: 0.16, max: 36 },
+      { mix: { walker: 100, runner: 50, brute: 15, bloater: 20, bat: 20, riot: 10, screamer: 6, thrower: 10 }, every: 0.15, max: 38 },
+      { mix: { walker: 100, runner: 50, leaper: 30, giant: 8, gull: 20, bombie: 14, thrower: 10, screamer: 6, crow: 15 }, every: 0.14, max: 40 },
+      { mix: { walker: 110, runner: 60, brute: 15, giant: 8, bloater: 15, bat: 20, gull: 15, bombie: 12, riot: 10, thrower: 10, screamer: 6 }, boss: true, every: 0.13, max: 42 },
+    ],
+  },
+  {
     // The driving level: vehicle 'truck' = everyone drives a truck (js/vehicles.js). start = where you start (x).
-    name: 'Highway Escape', blurb: 'The final level! You climbed out of the sewers right next to the highway. Grab a truck and drive through the horde to the rescue helicopter. Run them over!', theme: 'highway',
+    name: 'Highway Escape', blurb: 'The final level! The river ended at a dam, right next to the highway. Grab a truck and drive through the horde to the rescue helicopter. Run them over!', theme: 'highway',
     vehicle: 'truck', start: 500, worldW: 9000, hp: 3.4, speed: 1.3, boss: 'The Road Hulk', bossType: 'roadhulk', bossLine: "A giant blocking the road! Shoot it, don't ram it!",
     finale: true,   // after the last wave: "IT'S NOT OVER!", a flood of zombies, then the air force (js/finale.js)
     platforms: [['car', 1150, 96, '#6a6a7a'], ['bus', 1900, 250], ['container', 2900, 180, '#3a6a8a'], ['van', 3800, 130], ['car', 4600, 96, '#8a3b3b'],

@@ -32,6 +32,8 @@ SCENES = {
     'snow': ('frozen-forest', 4000),
     'barrels': ('exploding-barrels', 4000),
     'shop': ('gun-shop', 3000),
+    'map': ('escape-map', 4000),
+    'river': ('river-escape', 4000),
 }
 
 

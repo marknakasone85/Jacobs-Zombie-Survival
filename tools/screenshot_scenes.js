@@ -6,7 +6,7 @@
   window.onerror = (m, src, l) => { document.title = 'ERR ' + m + ' @' + l; };
   setTimeout(() => {
     try {
-      const two = ['heli', 'nyc'].includes(sc);
+      const two = ['heli', 'nyc', 'river'].includes(sc);
       save.unlocked = LEVELS.length; save.numPlayers = two ? 2 : 1;
       const suits = ['military', 'space'];
       save.players.forEach((pr, i) => { pr.owned = WEAPONS.map(w => w.id); pr.coins = 1800 + i * 345; pr.armors = ARMORS.map(a => a.id); pr.armor = suits[i % 2]; });
@@ -15,7 +15,15 @@
         openShop({ level: 10, wave: 2 }); renderShop();
         document.title = 'READY'; return;
       }
-      const lvl = { snow: 3, strike: 15, heli: 13, nyc: 12, beach: 10, mall: 11, sewer: 14, barrels: 5 }[sc];
+      if (sc === 'map') {   // the escape map after beating a level (#map,levelIndex)
+        const from = extra !== undefined ? +extra : 12;
+        startLevel(from); G.zombies.length = 0; G.queue = [];
+        startEscapeMap(from);
+        for (let i = 0; i < 330; i++) step(1 / 60);   // 5.5 seconds: the new part of the route is drawn
+        window.step = () => {};
+        document.title = 'READY'; return;
+      }
+      const lvl = { snow: 3, strike: 16, river: 15, heli: 13, nyc: 12, beach: 10, mall: 11, sewer: 14, barrels: 5 }[sc];
       startLevel(lvl); G.queue = ['walker']; G.spawnT = 1e9; G.bossPending = false;
       const p = G.players[0], p2 = G.players[1];
       const run = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { for (const q of G.players) { q.hp = q.maxHp; q.inv = 1e9; } if (f) f(i); step(1 / 60); } };
@@ -44,6 +52,19 @@
         keys[' '] = true; keys.enter = true;
         run(+extra || 0.7, () => { p.facing = 1; p2.facing = -1; });
         keys[' '] = keys.enter = false;
+      } else if (sc === 'river') {   // two speedboats, zombies wading and on a dock, and Old Whiskers leaping out of the water
+        G.barrels = [];
+        p.x = 1560; p2.x = 1240; p.weapon = 'minigun'; p2.weapon = 'aa12'; p.vface = 1; p2.vface = 1;
+        for (let i = 0; i < 7; i++) place(pick(['walker', 'runner', 'walker', 'bombie']), 1760 + i * 38, { atkCd: 99 });
+        for (let i = 0; i < 4; i++) place(pick(['walker', 'runner', 'riot']), 980 + i * 40, { atkCd: 99 });
+        for (const x of [930, 1010, 1080]) place(pick(['thrower', 'walker', 'screamer']), x, { y: GROUND - 74, prevY: GROUND - 74, atkCd: 99 });
+        place('gull', 1450, { y: GROUND - 230 }); place('bat', 1700, { y: GROUND - 200 });
+        const cat = place('catfish', 2040, { throwCd: 99, hopCd: 99 });
+        keys.d = true; keys[' '] = true; keys.arrowright = true; keys.enter = true;
+        run(+extra || 0.45, () => { cat.hopCd = 99; });
+        keys.d = keys[' '] = keys.arrowright = keys.enter = false;
+        Object.assign(cat, { x: 1930, y: GROUND - 150, vy: -150, onGround: false, pose: 1, flash: 0 });   // caught mid-leap, mouth open
+        cam = 1150;
       } else if (sc === 'snow') {   // the Yeti and sliding penguins in the snow
         G.barrels = [];
         p.x = 1100; p.weapon = 'rocket'; p.facing = 1;

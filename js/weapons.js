@@ -23,14 +23,17 @@ const WEAPONS = [
     cd: 0.12, pellets: 1, spread: 0.03, speed: 1450, dmg: 15, life: 0.65, knock: 55, pierce: 1, kind: 'bullet', shake: 2.2, sfx: 'rifle', len: 37, grip: 18, bounds: [-19, 38, -9, 14] },
   { id: 'deagle', name: 'Hand Cannon', price: 180, desc: 'A giant .50 pistol. Every BANG hits super hard, but it only goes through 1 zombie.',
     cd: 0.6, pellets: 1, spread: 0.01, speed: 2400, dmg: 110, life: 0.45, knock: 330, pierce: 1, kind: 'slug', shake: 7, sfx: 'hcannon', len: 26, grip: 0, kick: 90, bounds: [-6, 27, -9, 13] },
-  { id: 'sniper', name: 'Sniper', price: 200, desc: 'One MASSIVE shot that zips through 8 zombies. Takes out a brute in one hit.',
-    cd: 0.9, pellets: 1, spread: 0, speed: 3200, dmg: 250, life: 0.7, knock: 360, pierce: 8, kind: 'slug', shake: 7, sfx: 'sniper', len: 54, grip: 24, kick: 40, bounds: [-22, 55, -13, 11] },
+  { id: 'bolt', name: 'Bolt-Action Rifle', price: 200, desc: 'A wooden hunting rifle with a scope. Work the bolt, then one big shot that goes through 4 zombies.',
+    cd: 1.05, pellets: 1, spread: 0, speed: 3000, dmg: 150, life: 0.62, knock: 280, pierce: 4, kind: 'slug', shake: 5, sfx: 'bolt', len: 50, grip: 22, kick: 30, bounds: [-23, 51, -13, 9] },
   { id: 'hammer', name: 'War Hammer', price: 250, desc: 'Slow but HUGE. Smashes zombies flying and shakes the ground.',
     cd: 0.8, pellets: 1, speed: 0, life: 0, dmg: 90, reach: 86, knock: 520, lift: 320, swing: 0.32, quake: 130, kind: 'melee', shake: 10, sfx: 'hammer', hitSfx: 'thud', len: 44, grip: 12, bounds: [-9, 48, -13, 13] },
   { id: 'flame', name: 'Flamethrower', price: 300, desc: 'Short range fire that burns through whole crowds.',
     cd: 0.03, pellets: 2, spread: 0.2, speed: 540, dmg: 3, life: 0.42, knock: 10, pierce: 99, kind: 'flame', shake: 0.5, sfx: 'flame', len: 34, grip: 16, bounds: [-16, 38, -7, 13] },
   { id: 'crossbow', name: 'Boom Crossbow', price: 350, desc: 'Fires exploding bolts that arc through the air. KABOOM!',
     cd: 0.75, pellets: 1, spread: 0.01, speed: 1050, dmg: 85, life: 1.3, knock: 320, pierce: 1, kind: 'bolt', radius: 95, shake: 3, sfx: 'crossbow', len: 30, grip: 14, bounds: [-15, 36, -16, 16] },
+  // id 'sniper': it was the 200-coin Sniper until the Bolt-Action Rifle came in (saves keep the id).
+  { id: 'sniper', name: 'Anti-Materiel Rifle', price: 400, desc: 'The biggest sniper rifle there is. One MASSIVE shot that zips through 8 zombies and takes out a brute in one hit.',
+    cd: 0.9, pellets: 1, spread: 0, speed: 3200, dmg: 250, life: 0.7, knock: 360, pierce: 8, kind: 'slug', shake: 7, sfx: 'sniper', len: 54, grip: 24, kick: 40, bounds: [-22, 55, -13, 11] },
   { id: 'rocket', name: 'Rocket Launcher', price: 450, desc: 'KA-BOOM! A huge blast that wrecks every zombie nearby.',
     cd: 1.0, pellets: 1, spread: 0.01, speed: 620, dmg: 320, life: 1.6, knock: 520, pierce: 1, kind: 'rocket', radius: 160, shake: 4, sfx: 'rocket', len: 31, grip: 12, kick: 120, bounds: [-24, 39, -12, 12] },
   { id: 'saber', name: 'Laser Sword', price: 500, desc: 'A humming blade of pure light. Super fast slashes with long reach.',
@@ -110,7 +113,24 @@ function drawGun(c, id, t = 0, loaded = true) {
       c.fillStyle = '#17181d'; c.fillRect(-2, 2, 4, 6);
       break;
     }
-    case 'sniper': {
+    case 'bolt': {   // a wooden hunting rifle with a scope and a bolt handle
+      poly(c, [-23, -2, -6, -3.5, 2, -2.5, 2, 2.5, -8, 2.5, -14, 6, -23, 6.5], '#8a5528');   // wooden stock
+      c.fillStyle = '#6a3e1a'; c.fillRect(-23, -2, 2.5, 8.5);                              // butt pad
+      c.fillStyle = 'rgba(255,220,170,0.25)'; c.fillRect(-20, -1.5, 16, 1.2);              // shine on the wood
+      poly(c, [2, -2.5, 30, -2, 30, 1.5, 2, 2.5], '#8a5528');                               // wooden fore-end
+      fillRR(c, -3, -4.5, 17, 5.5, 1.5, '#2c2e34');                                         // the receiver
+      c.fillStyle = '#3a3d45'; c.fillRect(12, -3.6, 39, 2.2);                              // long thin barrel
+      c.fillStyle = '#1c1d22'; c.fillRect(49, -4, 2.5, 3);
+      fillRR(c, 0, -11.5, 17, 4.6, 2.2, '#16171b');                                         // scope
+      fillRR(c, -1.5, -12.3, 4, 6.2, 1.5, '#16171b'); fillRR(c, 15, -12.3, 4, 6.2, 1.5, '#16171b');
+      circle(c, 18.8, -9.2, 1.7, '#7ad0ff');
+      c.fillStyle = '#16171b'; c.fillRect(3, -7.5, 2, 3.2); c.fillRect(12, -7.5, 2, 3.2);
+      c.strokeStyle = '#b8bcc4'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(7, -2); c.lineTo(9.5, 3.5); c.stroke();   // bolt handle
+      circle(c, 9.8, 4, 1.7, '#d0d4da');
+      c.strokeStyle = '#2c2e34'; c.lineWidth = 1.1; c.beginPath(); c.arc(3, 3.4, 2.4, 0, Math.PI); c.stroke();      // trigger guard
+      break;
+    }
+    case 'sniper': {   // the Anti-Materiel Rifle: muzzle brake, bipod and a big scope
       poly(c, [-22, -3, -2, -4, -2, 3, -12, 3, -22, 7], '#4b5a32');
       fillRR(c, -3, -4.5, 20, 7, 2, '#26282e');
       c.fillStyle = '#33363e'; c.fillRect(16, -3, 35, 2.5);

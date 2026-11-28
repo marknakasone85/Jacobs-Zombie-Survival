@@ -72,6 +72,7 @@ function updatePlayer(p, dt) {
     return;
   }
   if (p.veh === 'heli') flyHeli(p, dt);   // the vehicle levels (js/vehicles.js)
+  else if (p.veh === 'boat') driveBoat(p, dt);
   else if (p.veh) driveTruck(p, dt);
   else walk(p, dt);
   if (p.veh) Sound.hold('engine' + p.id, p.veh === 'heli' ? 'rotor' : 'engine', true, p.x, Math.abs(p.vx) / TRUCK.max);
@@ -126,13 +127,16 @@ function lobAim(sh, z, wp) {
 }
 function hurtPlayer(p, dmg, dir, knock = 1) {   // knock = how far you get thrown (kangaroo punches send you flying)
   if (p.dead || p.inv > 0 || G.state === 'cleared') return;
+  const rides = p.veh && p.veh !== 'heli';   // in a truck or a boat (js/vehicles.js)
+  if (rides) dmg = Math.max(1, Math.round(dmg * VEHICLE_HIT));   // its armor takes part of every bite
   // Armor takes the hit first (it's repaired at the start of every wave).
   const soak = Math.min(p.armor || 0, dmg);
   let toHp = dmg - soak;
   if (G.finale) toHp = Math.min(toHp, Math.max(0, Math.ceil(p.hp) - 1));   // the twist: hang on with 1 health until the air force comes (js/finale.js)
   p.armor = (p.armor || 0) - soak;
   p.hp -= toHp; p.inv = 0.8;
-  p.vx = dir * 320 * knock; p.vy = -280 * Math.sqrt(knock); p.onGround = false; p.jumpCut = true;
+  if (rides) rocked(p, dir, knock);   // it rocks a little, but keeps its speed and its wheels on the road
+  else { p.vx = dir * 320 * knock; p.vy = -280 * Math.sqrt(knock); p.onGround = false; p.jumpCut = true; }
   G.shake = Math.max(G.shake, toHp ? 8 : 4); G.hurtFlash = toHp ? 0.35 : G.hurtFlash;
   if (!p.remote) padRumble(toHp ? 0.7 : 0.3, 0.5, 150, p.id);   // the hurt player's controller buzzes
   if (soak) {
@@ -243,7 +247,7 @@ function muzzleFlash(c, x, y, kind) {
 // A player: a civilian, standing in their truck or helicopter on the vehicle levels (js/vehicles.js).
 function drawPlayer(c, p) {
   if (!p.veh) { drawCivilian(c, p); return; }
-  const draw = p.veh === 'heli' ? drawChopper : drawTruck;
+  const draw = p.veh === 'heli' ? drawChopper : p.veh === 'boat' ? drawBoat : drawTruck;
   draw(c, p, false);   // the truck bed or the helicopter, behind you
   const climbed = G.state === 'rescue' && onLadder(p, G.rescueT || 0);   // the ending: you're up the helicopter's ladder (js/rescue.js)
   if (!climbed) {

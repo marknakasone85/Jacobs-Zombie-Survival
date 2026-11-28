@@ -44,11 +44,16 @@ The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
 <td><img src="screenshots/exploding-barrels.jpg" alt="A chain of barrels exploding through a crowd of zombies at the army base"><br><b>Army Base:</b> one shot, and the barrels go off in a chain.</td>
 <td><img src="screenshots/gun-shop.jpg" alt="The gun shop between waves, with guns to buy, equip or sell back"><br><b>The Gun Shop:</b> spend your coins between waves.</td>
 </tr>
+<tr>
+<td><img src="screenshots/river-escape.jpg" alt="Two players in speedboats on a river at sunset, zombies wading in the water and a giant zombie catfish leaping"><br><b>River Escape:</b> speedboats, wading zombies and Old Whiskers.</td>
+<td><img src="screenshots/escape-map.jpg" alt="A hand-drawn map with the escape route in red marker, beaten levels crossed off and the next level circled"><br><b>The escape map:</b> after every level, see how far you've escaped.</td>
+</tr>
 </table>
 
 ## How it works
 
-- **Levels and waves:** 16 levels, and every level has its own series of waves that get bigger and harder (3 waves on the first map, up to 6 on the last ones), and its own **boss**. Between waves the Gun Shop opens. Beat the last wave to unlock the next level. The later levels are HARD: buy better guns, use the platforms, and bring friends. Beat the last level and a rescue helicopter comes for you: **YOU SURVIVED!**
+- **Levels and waves:** 17 levels, and every level has its own series of waves that get bigger and harder (3 waves on the first map, up to 6 on the last ones), and its own **boss**. Between waves the Gun Shop opens. Beat the last wave to unlock the next level. The later levels are HARD: buy better guns, use the platforms, and bring friends. Beat the last level and a rescue helicopter comes for you: **YOU SURVIVED!**
+- **The escape map:** after every level you beat, a hand-drawn map shows how far you've escaped. The route you've travelled is drawn in red marker, the places you've beaten are crossed off, and the marker draws on to the next level, walking or in whatever you found (a jeep, a crop-duster plane, a boat, a bus, a helicopter, a truck). A line of the story tells you how you got there. Press any key, click or tap to go on to the shop.
 - **Kill counter:** next to the wave number, a little skull shows how many zombies you've beaten out of everything the level sends, like **37/120** (bosses included). It turns green when you've got them all.
 
   | # | Level | What's new |
@@ -68,7 +73,8 @@ The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
   | 13 | New York City (skyscrapers, billboards, yellow taxis) | the craziest level: **1,200 zombies** (with one player) that swarm in fast, and the boss: **The Sewer Gator** (5 waves) |
   | 14 | Sky Escape (a huge bridge at sunrise) | **you fly a helicopter!** **1,600 zombies** (with one player): a ground army below, zombie crows in the air, and the boss: **The Storm Crow** (4 waves) |
   | 15 | Sewer Escape (brick tunnels, slime pipes, a river of sludge) | sewer rats, bats, baby gators, **slime blobs that split in two**, and all the new zombies with tricks. About **1,200 zombies** (with one player), and the boss: **The Sludge Monster** (5 waves) |
-  | 16 | Highway Escape (night highway, the burning city behind you) | **you drive a truck!** About 1,000 zombies from both sides, the boss **The Road Hulk** (4 waves)... and then a twist. The rescue helicopter flies you out at the very end |
+  | 16 | River Escape (a river at sunset, docks, rafts, a dam at the end) | **you drive a speedboat!** The zombies wade after you through the water and stand on the docks. About **1,100 zombies** (with one player), and the boss: **Old Whiskers**, a giant zombie catfish (5 waves) |
+  | 17 | Highway Escape (night highway, the burning city behind you) | **you drive a truck!** About 1,000 zombies from both sides, the boss **The Road Hulk** (4 waves)... and then a twist. The rescue helicopter flies you out at the very end |
 
 - **Zombies come in different sizes:** walkers, runners, leapers, brutes, **tiny** zombies (small and fast), **giants** (huge and slow), and **bloaters**. Bloaters pop in a goo explosion when they die: it hurts other zombies, and you if you're standing too close! Every zombie is also a bit bigger or smaller than the last, and bigger ones are tougher.
 - **Zombies with tricks** (they show up in some of the later levels too):
@@ -92,7 +98,7 @@ The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
   - **The Grave Giant** (Graveyard), **General Rotten** (Army Base) and **The Big Top Brute** (Carnival): huge zombies that stomp the ground.
   - **The Yeti** (Frozen Forest): throws giant snowballs at you and stomps.
   - **King Bloat** (Desert Gas Stop): spits goo and belly-flops. When he pops, four little bloaters burst out of him!
-  - **The Big Bad Ram**, **King Roo** and **Big Grizz** (the farm, the outback and the zoo), **The Sewer Gator** (New York City), a giant zombie alligator that opens its jaws wide, then lunges (jump over it!), **The Storm Crow** (Sky Escape), a giant zombie crow that circles your helicopter, **The Sludge Monster** (Sewer Escape), a giant blob of sewer slime with junk floating inside it that spits goo and belly-flops, and splits into four slime blobs when it pops (and they split too!), **Captain Crab** (Zombie Beach), a giant zombie crab in a pirate hat that throws coconuts and scuttles at you, **The Mega Mascot** (Shopping Mall), a giant zombie in a fluffy pink bunny costume that hops and belly-flops the floor, and **The Road Hulk**, a huge road-warrior zombie with a red mohawk, goggles and a spiked shoulder pad.
+  - **The Big Bad Ram**, **King Roo** and **Big Grizz** (the farm, the outback and the zoo), **The Sewer Gator** (New York City), a giant zombie alligator that opens its jaws wide, then lunges (jump over it!), **The Storm Crow** (Sky Escape), a giant zombie crow that circles your helicopter, **Old Whiskers** (River Escape), a giant zombie catfish that leaps out of the river, lands with a huge SPLASH and spits out old boots and cans, **The Sludge Monster** (Sewer Escape), a giant blob of sewer slime with junk floating inside it that spits goo and belly-flops, and splits into four slime blobs when it pops (and they split too!), **Captain Crab** (Zombie Beach), a giant zombie crab in a pirate hat that throws coconuts and scuttles at you, **The Mega Mascot** (Shopping Mall), a giant zombie in a fluffy pink bunny costume that hops and belly-flops the floor, and **The Road Hulk**, a huge road-warrior zombie with a red mohawk, goggles and a spiked shoulder pad.
 - **Coins:** zombies drop coins (big zombies drop more), and coins get sucked into you like a **black hole**. They spiral around faster and faster until you swallow them, with a golden swirl around you. Coins dropped by zombies come from anywhere on the map. Coins lying around the map (on cars, sheds, scaffolds, crypts and so on, plus shiny **10-coins** in the hardest spots) start flying to you once you get close. More coins appear each wave. You keep your coins and weapons between games.
 - **Hearts:** zombies sometimes drop a heart (+25 health). You also heal 25 after every wave.
 - **Platforms:** jump up through cars, sheds, the bus, scaffolds and crypts and stand on top. Press Down to drop off. Most zombies can only jump onto low ones, but leapers can reach you anywhere.
@@ -100,7 +106,7 @@ The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
 ## Weapons
 
 Ammo never runs out. Melee weapons hit every zombie right in front of you in one swing.
-Damage numbers add up: keep hitting the same zombie and its number counts up (it turns gold at 50 and orange at 200). A really big hit (200 or more, like a Sniper shot, a rocket or a High Explosive grenade) freezes the action for a split second, so you feel it.
+Damage numbers add up: keep hitting the same zombie and its number counts up (it turns gold at 50 and orange at 200). A really big hit (200 or more, like an Anti-Materiel Rifle shot, a rocket or a High Explosive grenade) freezes the action for a split second, so you feel it.
 You start with a plain 9mm pistol: save up after the first wave for the Pump Shotgun. Don't like a gun you bought? **Sell it back** in the Gun Shop and you get all your coins back (you can't sell the starter pistol).
 
 | Weapon | Price | What it does |
@@ -112,10 +118,11 @@ You start with a plain 9mm pistol: save up after the first wave for the Pump Sho
 | Magnum Revolver | 90 | a huge hand cannon, each shot goes through 2 zombies |
 | Assault Rifle | 120 | strong, accurate, fast |
 | Hand Cannon | 180 | a giant .50 pistol: 110 damage a shot, but it only goes through 1 zombie |
-| Sniper | 200 | one massive shot (250 damage) through 8 zombies |
+| Bolt-Action Rifle | 200 | a wooden hunting rifle with a scope: one big shot (150 damage) through 4 zombies, then you work the bolt |
 | War Hammer | 250 | melee: slow but huge, sends zombies flying and shakes the ground |
 | Flamethrower | 300 | short range, burns through crowds |
 | Boom Crossbow | 350 | exploding bolts that arc through the air |
+| Anti-Materiel Rifle | 400 | the biggest sniper rifle there is (it used to be the 200-coin Sniper): one massive shot (250 damage) through 8 zombies |
 | Rocket Launcher | 450 | a huge blast (320 damage) that hits everything nearby |
 | Laser Sword | 500 | melee: a humming blade of light, super fast with long reach |
 | AA-12 Auto Shotgun | 550 | a fully automatic shotgun: hold fire for a storm of buckshot |
@@ -151,6 +158,16 @@ Everyone flies their own helicopter and stands in its open side door with all th
 - Fly **low and fast** to chop zombies (and crows) with the rotor.
 - Zombie crows chase you in the air, and kangaroos and leapers jump up at you if you fly low. Coins float high up in the sky: fly up to grab them.
 
+## The boat level (River Escape)
+
+Out of the sewer pipe and onto the river: everyone drives their own speedboat and stands behind its windshield with all their guns. The controls are the same:
+
+- **Left / right** drives. A boat glides on when you let go, so plan your turns.
+- **Jump** hops over a wave (and lands with a splash).
+- **Shoot** fires your gun, in front or behind, like in the truck.
+- The zombies **wade** through the river after you (a bit slower than on land), and some wait on the docks and rafts. **Ram** the ones in the water! Floating barrels go off when you hit them.
+- **Old Whiskers**, a giant zombie catfish, lives at the end of the river. When it leaps, get out from under it.
+
 ## The driving level (Highway Escape)
 
 On the last level everyone drives their own big pickup truck, with spikes on the front, and stands in the back with all their guns. The controls are the same:
@@ -159,6 +176,7 @@ On the last level everyone drives their own big pickup truck, with spikes on the
 - **Jump** makes the truck hop: over a crowd, or up onto a wrecked bus.
 - **Shoot** fires your gun. Auto-aim looks **both ways**, so you can drive forward and shoot the zombies chasing you.
 - **Drive into zombies** to run them over: the faster you go, the further they fly, and the truck keeps its speed. Brutes and giants get plowed out of the way but slow you down. Bosses stop your truck dead, so shoot those.
+- The truck is armored: a zombie bite does a bit more than half its damage, and it just rocks the truck a little instead of bouncing it back (the boat works the same way).
 - Driving into a barrel sets it off!
 
 **The twist:** when the Road Hulk goes down... **"IT'S NOT OVER!"** More giant bosses and a flood of zombies come at you from both sides. Hang on (you can't drop below 1 health while it lasts), because they keep coming: **"AIR SUPPORT INCOMING!"** Two fighter jets roar past dropping bombs, a stealth bomber drops a carpet of bombs on both sides of you (in **slow motion**!), the jets come back the other way, and then **"HEAVY BOMBERS!"**: a squadron of three huge bombers flies over and carpet bombs everything for about 5 seconds, with more slow motion. That's about 120 bombs, and they never land right on you. Then two attack gunship helicopters fly in and shoot whatever is left. Then the military rescue helicopter comes down, everybody climbs its rope ladder, and it flies you out of Zombie City: **YOU SURVIVED!** You can watch the ending again from the end of the level list.
@@ -284,7 +302,9 @@ Open `js/levels.js` and copy one of the entries in `LEVELS`. The comment at the 
 - `js/zombies.js`: the zombies and zombie animals
 - `js/bosses.js`: Mr. Mower, the Rat King, the Yeti and King Bloat (their pictures, snowballs and goo)
 - `js/specials.js`: the zombies with tricks (Bomb Carrier, Junk Thrower, Riot Zombie, Screamer), the bats, the slime blobs and the Sludge Monster
-- `js/vehicles.js`: the trucks and helicopters for the vehicle levels, and the highway's backgrounds
+- `js/vehicles.js`: the trucks, helicopters and speedboats for the vehicle levels, and the highway's backgrounds
+- `js/river.js`: River Escape's river, docks, rafts, the dam and Old Whiskers the catfish
+- `js/escape.js`: the escape map between levels (the route, the places, the story)
 - `js/bigcity.js`: the New York City and bridge backgrounds, taxis and hot dog carts
 - `js/sewer.js`: the sewer background, pipes, catwalks and junk piles
 - `js/creatures.js`: penguins, rattlesnakes, spiders, crabs, seagulls, mannequins, Captain Crab and the Mega Mascot

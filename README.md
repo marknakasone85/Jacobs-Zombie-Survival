@@ -10,10 +10,12 @@ A side-scrolling zombie shooter. You're a regular civilian with a pistol and the
 Blast them, grab the coins they drop, find the coins hidden around each map, and buy bigger guns in the shop.
 Ammo never runs out. (made by a 9 year old with Claude Code)
 
+**Version 1.0, the first edition**: 17 levels, end credits and all. Part 2 is coming as a new game.
+
 ## Play it
 
 - **In your web browser:** https://marknakasone85.github.io/Jacobs-Zombie-Survival/ (1 or 2 players on one device).
-- **On your own computer:** download the game (the green **Code** button, then **Download ZIP**), unzip it and double-click `index.html`. There's nothing to install. Every picture and sound is made in code.
+- **On your own computer:** download the game from the [Releases page](https://github.com/marknakasone85/Jacobs-Zombie-Survival/releases) (the ZIP under **Assets**), unzip it and double-click `index.html`. There's nothing to install. Every picture and sound is made in code.
 - **On your phone's home screen, even with no internet:** open the web page above, then
   - **iPhone or iPad:** tap Safari's **Share** button, then **Add to Home Screen**.
   - **Android:** tap Chrome's **⋮** menu, then **Add to Home screen** (or **Install app**).
@@ -21,7 +23,7 @@ Ammo never runs out. (made by a 9 year old with Claude Code)
   The game gets its own zombie icon and opens full screen. Once it has been opened with internet, it also works in airplane mode, and it updates itself whenever you open it online. (On an iPhone or iPad the home-screen game keeps its own save, separate from the one in Safari.) Chrome and Edge on a computer can install it the same way.
 - **With friends on your home Wi-Fi (2 to 4 players):** see [Playing together on Wi-Fi](#playing-together-on-wi-fi-2-to-4-players) below.
 
-Your coins, guns and levels are saved in the web browser you play in.
+Your coins, guns and levels are saved in the web browser you play in. To take them to another browser or device (or to the game on your phone's home screen), press **Move my progress** on the title screen: copy your save code there and paste it on the other device.
 
 The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
 
@@ -52,7 +54,7 @@ The code is on GitHub: https://github.com/marknakasone85/Jacobs-Zombie-Survival
 
 ## How it works
 
-- **Levels and waves:** 17 levels, and every level has its own series of waves that get bigger and harder (3 waves on the first map, up to 6 on the last ones), and its own **boss**. Between waves the Gun Shop opens. Beat the last wave to unlock the next level. The later levels are HARD: buy better guns, use the platforms, and bring friends. Beat the last level and a rescue helicopter comes for you: **YOU SURVIVED!**
+- **Levels and waves:** 17 levels, and every level has its own series of waves that get bigger and harder (3 waves on the first map, up to 6 on the last ones), and its own **boss**. Between waves the Gun Shop opens. Beat the last wave to unlock the next level. The later levels are HARD: buy better guns, use the platforms, and bring friends. Beat the last level and a rescue helicopter comes for you: **YOU SURVIVED!** Then the end credits roll (any key or tap skips them).
 - **The escape map:** after every level you beat, a hand-drawn map shows how far you've escaped. The route you've travelled is drawn in red marker, the places you've beaten are crossed off, and the marker draws on to the next level, walking or in whatever you found (a jeep, a crop-duster plane, a boat, a bus, a helicopter, a truck). A line of the story tells you how you got there. Press any key, click or tap to go on to the shop.
 - **Kill counter:** next to the wave number, a little skull shows how many zombies you've beaten out of everything the level sends, like **37/120** (bosses included). It turns green when you've got them all.
 
@@ -305,6 +307,7 @@ Open `js/levels.js` and copy one of the entries in `LEVELS`. The comment at the 
 - `js/vehicles.js`: the trucks, helicopters and speedboats for the vehicle levels, and the highway's backgrounds
 - `js/river.js`: River Escape's river, docks, rafts, the dam and Old Whiskers the catfish
 - `js/escape.js`: the escape map between levels (the route, the places, the story)
+- `js/credits.js`: the end credits after the rescue
 - `js/bigcity.js`: the New York City and bridge backgrounds, taxis and hot dog carts
 - `js/sewer.js`: the sewer background, pipes, catwalks and junk piles
 - `js/creatures.js`: penguins, rattlesnakes, spiders, crabs, seagulls, mannequins, Captain Crab and the Mega Mascot
@@ -316,6 +319,7 @@ Open `js/levels.js` and copy one of the entries in `LEVELS`. The comment at the 
 - `js/game.js`: waves, coins, the shop, the HUD and the game loop
 - `share-on-network.command`, `tools/share_server.py`: shares the game on your home Wi-Fi
 - `tools/dev_server.py`: a test server for this computer only (it shows the whole folder, but never hidden files)
+- `tools/make_release.py`: makes the download ZIP for a GitHub Release (just the game, the Wi-Fi share, the README and the license)
 - `tools/make_artifact.py`: makes `artifact.html`, the page for the Claude Artifact
 - `manifest.webmanifest`, `icons/`, `sw.js`: putting the game on a phone's home screen and playing with no internet. `python3 tools/make_icons.py` draws the icons with the game's own zombie (`tools/icon_art.js`)
 - `screenshots/`: the pictures on this page. `python3 tools/take_screenshots.py` takes them again with Google Chrome on a Mac (the scenes are set up in `tools/screenshot_scenes.js`)

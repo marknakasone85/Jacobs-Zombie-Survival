@@ -1,6 +1,7 @@
 'use strict';
 // Shared constants, helpers, input, save data and world state for ZOMBIE SURVIVAL.
 
+const VERSION = '1.0';            // shown on the title screen and in the credits; tools/make_release.py names the download after it
 const W = 960, H = 540;            // the game is always drawn at 960x540 (16:9), then scaled to fit
 const RES = 2;                     // canvas pixels per game pixel (keeps everything sharp)
 const GROUND = 468;                // y of the ground everybody walks on
@@ -147,9 +148,10 @@ const MAX_PLAYERS = 2;
 // nades = how many grenades of each kind you have, nade = the kind you throw (js/grenades.js). Everyone starts with 3 frags.
 const newProfile = () => ({ coins: 0, owned: ['pistol'], equipped: 'pistol', armors: [], armor: '', boost: 0, nades: { frag: 3, he: 0, acid: 0, cryo: 0 }, nade: 'frag' });
 const save = { players: [newProfile(), newProfile()], unlocked: 1, beaten: [], muted: false, numPlayers: 1, lv: 5 };   // lv = which order the levels are in (see loadSave)
-function loadSave() {
+// from = a save someone pasted as a save code (js/game.js, useSaveCode): it gets exactly the same checks as a saved one.
+function loadSave(from) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    const s = from !== undefined ? from : JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (s && typeof s === 'object') {
       if (Array.isArray(s.players)) {
         s.players.slice(0, MAX_PLAYERS).forEach((sp, i) => {

@@ -32,6 +32,7 @@
 <div class="overlay" id="title">
   <div class="panel">
     <h1>Zombie Survival</h1>
+    <p class="ver" id="verLine"></p>
     <p class="lead">You're a regular civilian with a pistol, and the zombies are coming. Blast them, grab their coins, find the coins hidden around the map, and buy bigger guns in the shop. Ammo never runs out!</p>
     <div class="mode" id="modeRow"><button data-n="1">1 PLAYER</button><button data-n="2">2 PLAYERS</button><button data-n="net">WI-FI</button></div>
     <div id="localBox">
@@ -39,7 +40,7 @@
       <div class="wallets" id="wallets"></div>
       <div class="levels" id="levelList"></div>
       <div class="row"><button class="btn gold" id="tShopBtn">GUN SHOP</button></div>
-      <button class="link" id="resetBtn">Reset progress</button>
+      <div class="links"><button class="link" id="saveCodeBtn">Move my progress</button><button class="link" id="resetBtn">Reset progress</button></div>
     </div>
     <div id="netBox" style="display:none">
       <p class="lead">Play together on different computers or tablets on the same Wi-Fi, up to 4 players. Everyone keeps their own coins and guns, and you shop together between waves.</p>
@@ -121,10 +122,28 @@
   </div>
 </div>
 
+<!-- Move your coins, guns and levels to another browser or device with a save code (js/game.js) -->
+<div class="overlay" id="savecode">
+  <div class="panel">
+    <h1 class="small">Move your progress</h1>
+    <p class="lead">Your coins, guns and levels are saved in this web browser. To play with them somewhere else (another computer, a tablet, or the game on your phone's home screen), copy your save code here and paste it there.</p>
+    <div class="sc">
+      <label for="scMine">Your save code</label>
+      <textarea id="scMine" readonly spellcheck="false" aria-label="Your save code"></textarea>
+      <div class="row"><button class="btn gold" id="scCopy">COPY MY SAVE CODE</button></div>
+      <label for="scPaste">Paste a save code from another device</label>
+      <textarea id="scPaste" spellcheck="false" autocomplete="off" placeholder="ZS1-..." aria-label="Paste a save code"></textarea>
+      <div class="row"><button class="btn" id="scLoad">LOAD THIS SAVE</button></div>
+      <p class="scmsg" id="scMsg"></p>
+    </div>
+    <button class="link" id="scBack">Back</button>
+  </div>
+</div>
+
 <div class="overlay" id="win">
   <div class="panel">
     <h1>You Survived!</h1>
-    <p class="lead">You beat all 17 levels and every boss, escaped through the sewers, raced down the river, drove through the horde on the highway, and the rescue helicopter flew you out of Zombie City! More levels are coming soon.</p>
+    <p class="lead">You beat all 17 levels and every boss, escaped through the sewers, raced down the river, drove through the horde on the highway, and the rescue helicopter flew you out of Zombie City! Part 2 is coming...</p>
     <div class="wallets big" id="wCoins"></div>
     <p class="lead" id="wWait" style="display:none">The host can take everyone back to the lobby to play again.</p>
     <div class="row"><button class="btn" id="wMenuBtn">MAIN MENU</button></div>
@@ -148,6 +167,7 @@
 <script src="js/vehicles.js"></script>
 <script src="js/rescue.js"></script>
 <script src="js/escape.js"></script>
+<script src="js/credits.js"></script>
 <script src="js/bigcity.js"></script>
 <script src="js/sewer.js"></script>
 <script src="js/beachmall.js"></script>

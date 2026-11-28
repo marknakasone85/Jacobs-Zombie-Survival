@@ -1,6 +1,6 @@
 'use strict';
 // The ending. After the last level a rescue helicopter flies in, drops a rope ladder, everybody climbs up,
-// and it flies away with you hanging on: YOU SURVIVED! Then the "You Survived!" screen shows your coins.
+// and it flies away with you hanging on: YOU SURVIVED! Then the end credits (js/credits.js), then the "You Survived!" screen.
 // It's also on the level list (after you've beaten the last level) so you can watch it again.
 // G.rescueT = seconds since it started, G.rescueX = where it happens. Wi-Fi friends get both from the host.
 
@@ -37,7 +37,7 @@ function updateRescue(dt) {
     ring(x, y, rand(60, 90), col, 0.5); flashAt(x, y, 70);
     Sound.play('boom', x);
   }
-  if (t >= RESCUE_TIME) showWin();
+  if (t >= RESCUE_TIME) startCredits();   // the end credits, then "You Survived!" (js/credits.js)
 }
 // Where the helicopter is: flies in from the right, hovers over you, then flies off to the left.
 function heliPos(t) {

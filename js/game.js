@@ -38,7 +38,7 @@ function clearWorld() {
 // The right Shift key gets its own name, so player 2 can throw grenades with it.
 const keyName = e => (e.code === 'ShiftRight' ? 'rshift' : e.key.toLowerCase());
 addEventListener('keydown', e => {
-  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') joinGame(); return; }   // typing a join code
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) { if (e.target.tagName === 'INPUT' && e.key === 'Enter') joinGame(); return; }   // typing a join code or a save code
   const k = keyName(e);
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '/', "'"].includes(k)) e.preventDefault();   // ' and / open Quick Find in Firefox
   const first = !keys[k];
@@ -54,6 +54,7 @@ function onKey(k) {
   Sound.init();
   if (k === 'm') { Sound.setMuted(!save.muted); toast(save.muted ? 'Sound off' : 'Sound on'); return; }
   if (G.state === 'map') { skipEscapeMap(); return; }   // any key goes on from the escape map
+  if (G.state === 'credits') { skipCredits(); return; }   // ...and skips the end credits
   if (Net.isGuest) {   // a Wi-Fi guest sends key presses to the host
     if (!PLAYING.includes(G.state)) return;
     const c = CONTROLS.solo;
@@ -90,6 +91,7 @@ const mousePlayer = () => G.players.find(p => p.ctrl.mouse && !p.remote);
 canvas.addEventListener('pointerdown', e => {
   Sound.init();
   if (G.state === 'map') { skipEscapeMap(); return; }   // a click or a tap goes on from the escape map
+  if (G.state === 'credits') { skipCredits(); return; }
   if (e.pointerType === 'touch') return;   // phones and tablets use the on-screen buttons (auto-aim)
   toGame(e);
   if (e.button === 2) {   // right-click throws a grenade at the mouse
@@ -579,6 +581,7 @@ function render() {
   const c = ctx, L = G.level;
   c.setTransform(RES, 0, 0, RES, 0, 0);
   if (G.state === 'map') { drawEscapeMap(c); drawToast(c); return; }   // between levels (js/escape.js)
+  if (G.state === 'credits') { drawCredits(c); drawToast(c); return; }   // after the rescue (js/credits.js)
   drawBackdrop(c, L, G.camX);
   c.save();
   if (G.shake > 0) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
@@ -771,6 +774,7 @@ const CONTROL_HELP = {
 const PAD_HELP = 'stick move · <span class="kc">A</span> jump · <span class="kc">RT</span> shoot · <span class="kc">LT</span> grenade · <span class="kc">Y</span> grenade type · <span class="kc">LB</span><span class="kc">RB</span> gun · <span class="kc wide">START</span> pause';
 let titleMode = String(save.numPlayers);   // '1', '2' or 'net'
 function renderTitle() {
+  $('verLine').textContent = `VERSION ${VERSION}  ·  FIRST EDITION`;
   document.querySelectorAll('#modeRow button').forEach(b => b.classList.toggle('active', b.dataset.n === titleMode));
   const net = titleMode === 'net';
   $('localBox').style.display = net ? 'none' : '';
@@ -1119,6 +1123,62 @@ document.querySelectorAll('#modeRow button').forEach(b => b.addEventListener('cl
 }));
 const wire = (id, fn) => $(id).addEventListener('click', () => { blurAll(); Sound.init(); fn(); });
 wire('tShopBtn', () => openShop({ level: save.unlocked - 1, wave: 0 }));
+// ---- Save codes: move your coins, guns and levels to another browser or device ----------------------
+// The code is ZS1- and the save as JSON in base64 (letters, numbers, - and _). A pasted code is someone else's
+// text, so it goes through loadSave (js/util.js), which checks every field exactly like a save from this browser.
+const SAVE_CODE_MAX = 20000;
+function makeSaveCode() {
+  const keep = { players: save.players, unlocked: save.unlocked, beaten: save.beaten, numPlayers: save.numPlayers, lv: save.lv };
+  return 'ZS1-' + btoa(JSON.stringify(keep)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function readSaveCode(text) {   // the save inside a code, or null if it isn't one
+  const code = String(text || '').replace(/\s+/g, '');
+  const m = code.length <= SAVE_CODE_MAX && /^ZS1-([A-Za-z0-9_\-+/]+=*)$/.exec(code);   // (plain base64 with + / = works too)
+  if (!m) return null;
+  try {
+    const s = JSON.parse(atob(m[1].replace(/=+$/, '').replace(/-/g, '+').replace(/_/g, '/')));
+    return s && typeof s === 'object' && !Array.isArray(s) && Array.isArray(s.players) ? s : null;
+  } catch (e) { return null; }
+}
+function useSaveCode(s) {
+  const muted = save.muted;
+  Object.assign(save, { players: [newProfile(), newProfile()], unlocked: 1, beaten: [], numPlayers: 1, lv: 5 });
+  loadSave(s);
+  save.players = save.players.map(cleanProfile);   // the same checks as a Wi-Fi friend's save (js/netgame.js): real guns and armor only, coins up to 999,999...
+  save.unlocked = clamp(save.unlocked, 1, LEVELS.length); save.beaten = [...new Set(save.beaten.filter(i => i >= 0 && i < LEVELS.length))];
+  save.muted = muted;
+  writeSave();
+}
+let scArmedUntil = 0;
+function openSaveCode() {
+  $('scMine').value = makeSaveCode(); $('scPaste').value = ''; scMsg('');
+  scArmedUntil = 0; $('scLoad').textContent = 'LOAD THIS SAVE';
+  showOverlay('savecode');
+}
+function scMsg(text, bad = false) { $('scMsg').textContent = text; $('scMsg').classList.toggle('bad', bad); }
+wire('saveCodeBtn', openSaveCode);
+wire('scBack', () => { scArmedUntil = 0; toTitle(); });
+wire('scCopy', () => {
+  const box = $('scMine'), done = () => scMsg('Copied! Now paste it on the other device: Move my progress, then LOAD THIS SAVE.');
+  const select = () => { box.focus(); box.select(); box.setSelectionRange(0, box.value.length); scMsg('Your code is selected: copy it (Cmd+C, Ctrl+C, or press and hold on a phone).'); };
+  try { navigator.clipboard.writeText(box.value).then(done, select); } catch (e) { select(); }
+});
+wire('scLoad', () => {
+  const s = readSaveCode($('scPaste').value);
+  if (!s) { scArmedUntil = 0; $('scLoad').textContent = 'LOAD THIS SAVE'; scMsg("That isn't a save code. It starts with ZS1- : copy the whole code and paste it here.", true); return; }
+  if (performance.now() > scArmedUntil) {   // are you sure? (pop-up boxes don't work in the Claude Artifact)
+    scArmedUntil = performance.now() + 4000; $('scLoad').textContent = 'PRESS AGAIN: REPLACE MY PROGRESS HERE';
+    scMsg('This replaces the coins, guns and levels in this browser.');
+    setTimeout(() => { if (performance.now() >= scArmedUntil) $('scLoad').textContent = 'LOAD THIS SAVE'; }, 4100);
+    return;
+  }
+  scArmedUntil = 0; $('scLoad').textContent = 'LOAD THIS SAVE';
+  useSaveCode(s);
+  $('scMine').value = makeSaveCode(); $('scPaste').value = '';
+  scMsg(`Loaded! ${save.players[0].coins} coins, ${save.players[0].owned.length} guns, ${save.unlocked} of ${LEVELS.length} levels open.`);
+  Sound.play('levelup');
+});
+
 // Reset asks "are you sure?" on the page itself (press twice), because pop-up boxes don't work in the Claude Artifact.
 let resetArmedUntil = 0;
 function disarmReset() { resetArmedUntil = 0; $('resetBtn').textContent = 'Reset progress'; $('resetBtn').classList.remove('armed'); }
@@ -1158,6 +1218,7 @@ function step(dt) {
   else if (PLAYING.includes(G.state)) update(dt * k);
   else if (G.state === 'rescue') updateRescue(dt);
   else if (G.state === 'map') updateEscapeMap(dt);   // between levels (js/escape.js)
+  else if (G.state === 'credits') updateCredits(dt);   // after the rescue (js/credits.js)
   else if (G.state === 'title' || G.state === 'lobby') {
     G.camX = (Math.sin(G.t * 0.06) * 0.5 + 0.5) * Math.max(0, G.level.worldW - W);
     for (const c of G.coins) { c.spin += dt * 6; if (c.float) c.y = c.baseY + Math.sin(G.t * 3 + c.x * 0.05) * 3; }

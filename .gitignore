@@ -4,3 +4,4 @@ __pycache__/
 *.zip
 artifact.html
 artifact-preview.html
+dist/

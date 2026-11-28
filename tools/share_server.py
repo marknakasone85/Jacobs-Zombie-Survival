@@ -15,9 +15,14 @@ Security choices:
   * Co-op relay (/net/...):
       - only the person sitting at THIS computer can host a game (localhost only)
       - joining needs the 4-digit code shown on the host's screen; after too many
-        wrong codes a device is locked out for a minute
-      - every request needs a secret per-player token; messages are small,
-        kept only in memory and simply passed between players
+        wrong codes a device is locked out for a minute, and after WRONG_CODE_BUDGET
+        wrong codes from all devices together, joining closes until the host starts
+        a new game (with a new code), so the code can't be guessed from many addresses
+      - every request needs a secret per-player token; messages are small (guests'
+        even smaller), limited per second, kept only in memory and simply passed
+        between players
+  * Connections that go quiet are dropped, and each device may only keep a few
+    open, so nobody on the network can freeze the sharing window.
       - requests must carry an "X-Zombie" header, so other web pages a player
         happens to have open cannot talk to the game
   * Stops by itself after a few hours so it is never left running by accident.
@@ -32,6 +37,7 @@ import ipaddress
 import json
 import os
 import posixpath
+import resource
 import secrets
 import socket
 import sys
@@ -42,16 +48,27 @@ import urllib.parse
 ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ALLOWED_PREFIXES = ("/css/", "/js/")
 HOME_NAMES = (".localhost", ".local", ".lan", ".home", ".home.arpa")   # names only a home network uses
-MAX_BODY = 256 * 1024       # biggest message accepted (bytes)
+MAX_BODY = 256 * 1024       # biggest message accepted (bytes): the host's game updates
+GUEST_MAX_BODY = 8 * 1024   # ...and from any other device (a guest's button presses are well under 2 KB)
+GUEST_RATE = 60             # messages a second a guest may send (they send about 20)...
+GUEST_BURST = 120           # ...with this many in a quick burst
 MAX_PLAYERS = 4             # host + 3 guests
 WRONG_CODE_LIMIT = 8        # wrong join codes before a lockout
 LOCKOUT_SECONDS = 60
+WRONG_CODE_BUDGET = 100     # wrong codes from all devices together before joining closes (1% of the codes)
+IDLE_TIMEOUT = 20           # seconds a connection may sit without sending or receiving anything
+MAX_CONNS_PER_DEVICE = 24   # open connections one device may keep (a browser uses about 7)
+LOOPBACK = ("127.0.0.1", "::1")
 GONE_AFTER = 20             # seconds without a connection before a player counts as gone
 HOST_GONE_AFTER = 30        # ...and before the host's game is closed
 
 LOCK = threading.Lock()
 ROOM = None                 # the one co-op game this computer can host
-FAILS = {}                  # ip -> [wrong attempts, locked until]
+FAILS = {}                  # ip -> [wrong attempts, locked until, last attempt]
+TOTAL_FAILS = 0             # wrong codes from every device since the host started this game
+CONNS = collections.Counter()   # ip -> open connections
+CONN_LOCK = threading.Lock()
+OPEN = {}                   # connection -> ip, for the ones we accepted
 ADDRESS = ""                # http://<wifi ip>:<port>, shown to the host
 
 
@@ -108,6 +125,16 @@ class Client:
         self.stream_gen = 0   # only the newest connection may take messages (an old one may be dead)
         self.last_seen = time.time()
         self.gone = False
+        self.allowance, self.allow_t = GUEST_BURST, time.time()   # messages it may still send (GUEST_RATE)
+
+    def may_send(self):  # caller holds LOCK
+        now = time.time()
+        self.allowance = min(GUEST_BURST, self.allowance + (now - self.allow_t) * GUEST_RATE)
+        self.allow_t = now
+        if self.allowance < 1:
+            return False
+        self.allowance -= 1
+        return True
 
     def deliver(self, text):  # caller holds LOCK
         self.queue.append(text)
@@ -179,6 +206,7 @@ def janitor():
 class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
     server_version = "ZombieSurvival"
     sys_version = ""
+    timeout = IDLE_TIMEOUT   # a connection that goes quiet is dropped (the event stream sends a ping every 10 s)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
@@ -252,7 +280,11 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self.json_reply(400, {"error": "Bad request"})
-        if length > MAX_BODY:
+        # Only the host's own computer sends big messages (the game updates). A negative length
+        # used to mean "read until they stop sending", with no limit at all.
+        limit = MAX_BODY if self.client_address[0] in LOOPBACK else GUEST_MAX_BODY
+        if length < 0 or length > limit:
+            self.close_connection = True
             return self.json_reply(413, {"error": "Message too big"})
         try:
             data = json.loads(self.rfile.read(length) or b"{}")
@@ -269,7 +301,7 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
         return handler(data)
 
     def net_host(self, data):
-        global ROOM
+        global ROOM, TOTAL_FAILS
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.json_reply(403, {"error": "Only the computer running the game can host."})
         # The host may ask for its previous code back (after a lost connection or a
@@ -284,6 +316,8 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
                 # each other, which kicked everyone out every few seconds.)
                 return self.json_reply(409, {"error": "Another window on this computer is hosting the Wi-Fi game now.", "taken": True})
             rehost = bool(reuse and ROOM and ROOM.code == reuse)
+            if not rehost:
+                TOTAL_FAILS = 0   # a new game has a new code, so guessing starts again from nothing
             if ROOM and not rehost:
                 # The person pressed HOST A GAME in a new window: the old window is told to stop.
                 ROOM.host.deliver(pack("server", {"t": "replaced"}))
@@ -295,19 +329,31 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
         return self.json_reply(200, {"id": 0, "token": room.host.token, "code": room.code, "address": ADDRESS})
 
     def net_join(self, data):
+        global TOTAL_FAILS
         ip = self.client_address[0]
         now = time.time()
         with LOCK:
-            fails = FAILS.get(ip, [0, 0])
+            if len(FAILS) > 500:   # forget devices that stopped trying long ago
+                for k in [k for k, f in FAILS.items() if f[1] < now and now - f[2] > 600]:
+                    del FAILS[k]
+            fails = FAILS.get(ip, [0, 0, now])
             if fails[1] > now:
                 return self.json_reply(429, {"error": "Too many wrong codes. Wait a minute and try again."})
             if not ROOM:
                 return self.json_reply(409, {"error": "No Wi-Fi game is being hosted right now."})
-            if str(data.get("code", "")) != ROOM.code:
+            if TOTAL_FAILS >= WRONG_CODE_BUDGET:
+                return self.json_reply(429, {"error": "Too many wrong codes on this network. The host can press HOST A GAME again for a new code."})
+            if not secrets.compare_digest(str(data.get("code", "")).encode(), ROOM.code.encode()):
                 fails[0] += 1
+                fails[2] = now
                 if fails[0] >= WRONG_CODE_LIMIT:
-                    fails = [0, now + LOCKOUT_SECONDS]
+                    fails = [0, now + LOCKOUT_SECONDS, now]
                 FAILS[ip] = fails
+                TOTAL_FAILS += 1
+                if TOTAL_FAILS == WRONG_CODE_BUDGET:
+                    ROOM.host.deliver(pack("server", {"t": "codeLocked"}))
+                    print("  Too many wrong join codes: joining is closed. Press HOST A GAME again for a new code.")
+                    sys.stdout.flush()
                 return self.json_reply(403, {"error": "That code is not right. Check the host's screen."})
             FAILS.pop(ip, None)
             free = [i for i in range(1, MAX_PLAYERS) if i not in ROOM.guests]
@@ -325,6 +371,8 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
             c = self.token_client()
             if not c or c.gone:
                 return self.json_reply(403, {"error": "Not in this game."})
+            if c is not ROOM.host and not c.may_send():
+                return self.json_reply(429, {"error": "Too many messages."})
             c.last_seen = time.time()
             text = pack(c.id, data.get("m"))
             if c is ROOM.host:
@@ -397,6 +445,41 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
                 c.last_seen = time.time()
 
 
+class ShareServer(http.server.ThreadingHTTPServer):
+    """Each device may keep only MAX_CONNS_PER_DEVICE connections open (this computer: any number),
+    so a device on the network can't use up every connection and freeze the game."""
+    daemon_threads = True
+
+    def verify_request(self, request, client_address):
+        ip = client_address[0]
+        with CONN_LOCK:
+            if ip not in LOOPBACK and CONNS[ip] >= MAX_CONNS_PER_DEVICE:
+                return False
+            CONNS[ip] += 1
+            OPEN[request] = ip
+        return True
+
+    def shutdown_request(self, request):
+        with CONN_LOCK:
+            ip = OPEN.pop(request, None)
+            if ip is not None:
+                CONNS[ip] -= 1
+                if CONNS[ip] <= 0:
+                    del CONNS[ip]
+        super().shutdown_request(request)
+
+
+def more_open_files():
+    """macOS lets a program have only 256 files and connections open by default: allow more."""
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        want = 4096 if hard == resource.RLIM_INFINITY else min(4096, hard)
+        if soft < want:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+    except (ValueError, OSError):
+        pass
+
+
 def lan_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -417,12 +500,12 @@ def main():
     args = ap.parse_args()
 
     host = "127.0.0.1" if args.local else "0.0.0.0"
+    more_open_files()
     try:
-        server = http.server.ThreadingHTTPServer((host, args.port), GameOnlyHandler)
+        server = ShareServer((host, args.port), GameOnlyHandler)
     except OSError:
         print(f"\n  Port {args.port} is busy. Is the game already being shared in another window?\n")
         sys.exit(1)
-    server.daemon_threads = True
 
     ip = None if args.local else lan_ip()
     ADDRESS = f"http://{ip}:{args.port}" if ip else f"http://localhost:{args.port}"

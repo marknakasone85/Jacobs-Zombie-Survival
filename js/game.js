@@ -1181,7 +1181,7 @@ function updateTouchNade() {
   $('tNadeType').textContent = NADE_MAP[id].short;
   $('tNade').classList.toggle('empty', !n);
 }
-function loop(now) { rafPending = false; tick(now); schedule(); }
+function loop(now) { rafPending = false; try { tick(now); } finally { schedule(); } }   // one bad frame must never stop the game for good
 function schedule() { if (!rafPending) { rafPending = true; requestAnimationFrame(loop); } }
 function startHostTicker() {
   if (ticker) return;

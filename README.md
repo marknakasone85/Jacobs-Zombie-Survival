@@ -279,7 +279,7 @@ Everyone plays on their own computer, tablet or phone, on the same home Wi-Fi. U
 
 How it works: the host's computer runs the real game. The others send their button presses and draw what the host sends back, about 25 updates a second, roughly 1-4 KB each. The host's game keeps running even if its window is hidden or in a background tab.
 
-Security: only the game files are shared, read-only. Only the host's own computer can start a game, joining needs the code, a device that types too many wrong codes is locked out for a minute, other websites can't talk to the game, and trick web addresses can't reach any other file. It's home-network only and switches itself off after 3 hours. Only use it on your own home Wi-Fi, not public Wi-Fi.
+Security: only the game files are shared, read-only. Only the host's own computer can start a game, joining needs the code, a device that types too many wrong codes is locked out for a minute (and after 100 wrong codes in all, joining closes until the host starts a new game with a new code), other websites can't talk to the game, and trick web addresses can't reach any other file. Messages from friends' devices are small and limited, and a device can't hold the sharing window up by opening lots of connections. It's home-network only and switches itself off after 3 hours. Only use it on your own home Wi-Fi, not public Wi-Fi.
 
 ## Adding a level
 
@@ -315,6 +315,7 @@ Open `js/levels.js` and copy one of the entries in `LEVELS`. The comment at the 
 - `js/net.js`, `js/netgame.js`: Wi-Fi co-op (connection, lobby, sending the game to friends)
 - `js/game.js`: waves, coins, the shop, the HUD and the game loop
 - `share-on-network.command`, `tools/share_server.py`: shares the game on your home Wi-Fi
+- `tools/dev_server.py`: a test server for this computer only (it shows the whole folder, but never hidden files)
 - `tools/make_artifact.py`: makes `artifact.html`, the page for the Claude Artifact
 - `manifest.webmanifest`, `icons/`, `sw.js`: putting the game on a phone's home screen and playing with no internet. `python3 tools/make_icons.py` draws the icons with the game's own zombie (`tools/icon_art.js`)
 - `screenshots/`: the pictures on this page. `python3 tools/take_screenshots.py` takes them again with Google Chrome on a Mac (the scenes are set up in `tools/screenshot_scenes.js`)

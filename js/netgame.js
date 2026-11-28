@@ -20,16 +20,18 @@ function cleanProfile(p) {   // a guest's coins and guns as they sent them (chec
   const out = newProfile();
   if (p && typeof p === 'object') {
     if (Number.isFinite(p.coins)) out.coins = clamp(Math.floor(p.coins), 0, 999999);
-    if (Array.isArray(p.owned)) out.owned = [...new Set(['pistol', ...p.owned.filter(id => WMAP[id])])];
-    if (WMAP[p.equipped] && out.owned.includes(p.equipped)) out.equipped = p.equipped;
-    if (Array.isArray(p.armors)) out.armors = [...new Set(p.armors.filter(id => ARMOR_MAP[id]))];
+    if (Array.isArray(p.owned)) out.owned = [...new Set(['pistol', ...p.owned.filter(id => WMAP[plainName(id)])])];
+    if (WMAP[plainName(p.equipped)] && out.owned.includes(p.equipped)) out.equipped = p.equipped;
+    if (Array.isArray(p.armors)) out.armors = [...new Set(p.armors.filter(id => ARMOR_MAP[plainName(id)]))];
     if (out.armors.includes(p.armor)) out.armor = p.armor;
     if (Number.isFinite(p.boost)) out.boost = clamp(Math.floor(p.boost), 0, HEALTH_BOOSTS.length);
     if (p.nades && typeof p.nades === 'object') out.nades = cleanNades(p.nades);
-    if (NADE_MAP[p.nade]) out.nade = p.nade;
+    if (NADE_MAP[plainName(p.nade)]) out.nade = p.nade;
   }
   return out;
 }
+// Names a guest sends must be plain text: an array like ["minigun"] would still find "minigun" in a lookup table.
+function plainName(v) { return typeof v === 'string' ? v : ''; }
 
 // Only one window can host. If you press HOST A GAME in a second window, the first one stops.
 const TAKEN_OVER = 'Another window on this computer started hosting, so this window stopped. Use the newest window (only one window can host).';
@@ -90,6 +92,7 @@ const NetGame = {
     if (from === 'server') {
       if (m.t === 'joined') { this.addSlot(m.id).seen = performance.now(); renderLobbyOrShop(); }
       else if (m.t === 'left') this.removeGuest(m.id);
+      else if (m.t === 'codeLocked') toast('Too many wrong join codes: press HOST A GAME again for a new code');   // share_server.py WRONG_CODE_BUDGET
       else if (m.t === 'replaced') leaveWifi(TAKEN_OVER);
       return;
     }
@@ -119,16 +122,16 @@ const NetGame = {
         }
         break;
       }
-      case 'buy': { const wp = WMAP[m.w]; if (wp && G.state === 'shop') shopBuy(from, wp); break; }
-      case 'equip': if (WMAP[m.w] && G.state === 'shop') shopEquip(from, m.w); break;
+      case 'buy': { const wp = WMAP[plainName(m.w)]; if (wp && G.state === 'shop') shopBuy(from, wp); break; }
+      case 'equip': if (WMAP[plainName(m.w)] && G.state === 'shop') shopEquip(from, m.w); break;
       case 'medkit': if (G.state === 'shop') shopMedkit(from); break;
-      case 'sell': { const wp = WMAP[m.w]; if (wp && G.state === 'shop') shopSell(from, wp); break; }
+      case 'sell': { const wp = WMAP[plainName(m.w)]; if (wp && G.state === 'shop') shopSell(from, wp); break; }
       case 'armorBuy': case 'armorWear': case 'armorSell':
-        if (ARMOR_MAP[m.w] && G.state === 'shop') shopArmor(from, m.t.slice(5).toLowerCase(), m.w);
+        if (ARMOR_MAP[plainName(m.w)] && G.state === 'shop') shopArmor(from, m.t.slice(5).toLowerCase(), m.w);
         break;
       case 'boost': if (G.state === 'shop') shopBoost(from); break;
-      case 'nadeBuy': case 'nadePick': if (NADE_MAP[m.w] && G.state === 'shop') shopNade(from, m.t === 'nadeBuy' ? 'buy' : 'pick', m.w); break;
-      case 'ready': s.ready = !!m.v; if (G.state === 'shop') renderShop(); break;
+      case 'nadeBuy': case 'nadePick': if (NADE_MAP[plainName(m.w)] && G.state === 'shop') shopNade(from, m.t === 'nadeBuy' ? 'buy' : 'pick', m.w); break;
+      case 'ready': s.ready = !!m.v; if (G.state === 'shop') renderShop(true); break;   // rebuilds only if something changed
     }
   },
   hostTick(dt) {
@@ -242,7 +245,7 @@ const NetGame = {
     G.shots = (s.es || []).map(a => ({ kind: SHOT_IDS[a[0]] || 'snow', x: a[1], y: a[2], rot: a[3] || 0 }));
     if (Array.isArray(s.kc)) G.netKills = s.kc;
     if (Array.isArray(s.rs)) [G.rescueT, G.rescueX] = s.rs;
-    if (Array.isArray(s.mp) && s.mp.length === 2 && s.mp.every(Number.isFinite)) [G.mapT, G.mapFrom] = [s.mp[0], s.mp[1] | 0];   // the escape map
+    if (Array.isArray(s.mp) && s.mp.length === 2 && s.mp.every(Number.isFinite) && s.mp[1] >= 0 && s.mp[1] < LEVELS.length - 1) [G.mapT, G.mapFrom] = [s.mp[0], s.mp[1] | 0];   // the escape map
     if (Array.isArray(s.fn) && s.fn.every(Number.isFinite)) {
       const F = G.finale = G.finale || {};
       [F.t, F.x, F.bx, F.gx, F.endT] = s.fn; F.jx = s.fn[5] ?? F.x; F.hx = s.fn[6] ?? F.x; F.slow = clamp(s.fn[7] || 1, 0.1, 1);

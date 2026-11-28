@@ -166,6 +166,7 @@ function mapWrap(c, str, maxW) {
 function drawEscapeMap(c) {
   const t = G.mapT || 0, from = G.mapFrom | 0, open = ease(clamp(t / 0.5, 0, 1));
   c.fillStyle = '#21170e'; c.fillRect(0, 0, W, H);   // the table under the map
+  if (!mapStop(from) || !(from + 1 < LEVELS.length ? mapStop(from + 1) : MAP_HELIPAD)) return;   // (a friend's screen with older game files)
   c.save();
   c.translate(W / 2, H / 2); c.scale(0.94 + 0.06 * open, 0.7 + 0.3 * open); c.rotate((1 - open) * -0.04); c.translate(-W / 2, -H / 2);
   c.globalAlpha = open;

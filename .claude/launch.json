@@ -30,11 +30,8 @@
       "name": "zombie-artifact-preview",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8782",
-        "--bind",
-        "127.0.0.1"
+        "tools/dev_server.py",
+        "8782"
       ],
       "port": 8782,
       "url": "http://127.0.0.1:8782"

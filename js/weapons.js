@@ -11,23 +11,30 @@
 const WEAPONS = [
   { id: 'pistol', name: '9mm Pistol', price: 0, desc: 'Your starter pistol. Not great, but it never runs out. Grab coins and buy something better!',
     cd: 0.3, pellets: 1, spread: 0.04, speed: 1250, dmg: 7, life: 0.5, knock: 40, pierce: 1, kind: 'bullet', shake: 1.2, sfx: 'pistol', len: 18, grip: 0, bounds: [-5, 18, -7, 11] },
+  // Melee, cheap to deadly (2026-11-28, the owner: "a crappy one like a bat, an intermediate one like the hammer or an axe,
+  // and the lightsaber much more damage to crowds"): Bat 25, Sword 80, Fire Axe 150, War Hammer 250, Laser Sword 500.
+  // Every swing hits every zombie in reach in front of you. slash/spark = the swing's colours, cuts = goes round riot shields.
+  { id: 'bat', name: 'Baseball Bat', price: 25, desc: 'A trusty wooden bat. Not much damage, but every whack sends zombies FLYING. Home run!',
+    cd: 0.4, pellets: 1, speed: 0, life: 0, dmg: 24, reach: 66, knock: 480, lift: 300, swing: 0.24, kind: 'melee', shake: 4, sfx: 'bat', hitSfx: 'bonk', homeRun: true, slash: '#f0d8b0', len: 44, grip: 0, bounds: [-9, 46, -5, 5] },
   { id: 'shotgun', name: 'Pump Shotgun', price: 35, desc: 'A trusty pump-action boomstick. A wide blast that knocks zombies back.',
     cd: 0.72, pellets: 7, spread: 0.26, speed: 980, dmg: 8, life: 0.36, knock: 210, pierce: 1, kind: 'pellet', shake: 6, sfx: 'shotgun', len: 34, grip: 18, kick: 70, bounds: [-18, 35, -6, 9] },
   { id: 'smg', name: 'Rapid SMG', price: 50, desc: 'Small and speedy. Sprays bullets super fast.',
     cd: 0.085, pellets: 1, spread: 0.08, speed: 1150, dmg: 7, life: 0.5, knock: 30, pierce: 1, kind: 'bullet', shake: 1.4, sfx: 'smg', len: 24, grip: 0, bounds: [-6, 25, -7, 13] },
-  { id: 'sword', name: 'Sword', price: 80, desc: 'A sharp steel sword. Slices every zombie right in front of you.',
-    cd: 0.36, pellets: 1, speed: 0, life: 0, dmg: 34, reach: 76, knock: 260, lift: 120, swing: 0.22, kind: 'melee', shake: 3, sfx: 'sword', hitSfx: 'clang', len: 44, grip: 0, bounds: [-7, 47, -7, 7] },
+  { id: 'sword', name: 'Sword', price: 80, desc: 'A sharp steel sword. Quick slices through every zombie right in front of you.',
+    cd: 0.36, pellets: 1, speed: 0, life: 0, dmg: 40, reach: 80, knock: 260, lift: 120, swing: 0.22, kind: 'melee', shake: 3, sfx: 'sword', hitSfx: 'clang', len: 44, grip: 0, bounds: [-7, 47, -7, 7] },
   { id: 'magnum', name: 'Magnum Revolver', price: 90, desc: 'A huge hand cannon. One BANG goes through 2 zombies.',
     cd: 0.42, pellets: 1, spread: 0.01, speed: 2200, dmg: 48, life: 0.45, knock: 240, pierce: 2, kind: 'slug', shake: 6, sfx: 'magnum', len: 26, grip: 0, kick: 50, bounds: [-6, 28, -8, 11] },
   // 2026-11-28 (the owner: "as weak as a handgun" for a 5.56): 30 damage through 2 zombies (it was 15 through 1).
   { id: 'rifle', name: 'Assault Rifle', price: 120, desc: 'Strong, accurate and fast. Its rifle rounds go through 2 zombies. A great all-rounder.',
     cd: 0.12, pellets: 1, spread: 0.03, speed: 1700, dmg: 30, life: 0.6, knock: 70, pierce: 2, kind: 'bullet', shake: 2.2, sfx: 'rifle', len: 37, grip: 18, bounds: [-19, 38, -9, 14] },
+  { id: 'axe', name: 'Fire Axe', price: 150, desc: 'A red fire axe with a heavy steel head. Big CHOPS through the zombies in front of you.',
+    cd: 0.55, pellets: 1, speed: 0, life: 0, dmg: 80, reach: 84, knock: 340, lift: 180, swing: 0.28, kind: 'melee', shake: 6, sfx: 'axe', hitSfx: 'chop', slash: '#ffd8c8', len: 44, grip: 10, bounds: [-9, 48, -13, 11] },
   { id: 'deagle', name: 'Hand Cannon', price: 180, desc: 'A giant .50 pistol. Every BANG hits super hard and goes through 2 zombies.',
     cd: 0.6, pellets: 1, spread: 0.01, speed: 2400, dmg: 140, life: 0.45, knock: 330, pierce: 2, kind: 'slug', shake: 7, sfx: 'hcannon', len: 26, grip: 0, kick: 90, bounds: [-6, 27, -9, 13] },
   { id: 'bolt', name: 'Bolt-Action Rifle', price: 200, desc: 'A wooden hunting rifle with a scope. Work the bolt, then one big shot that goes through 4 zombies.',
     cd: 1.05, pellets: 1, spread: 0, speed: 3000, dmg: 150, life: 0.62, knock: 280, pierce: 4, kind: 'slug', shake: 5, sfx: 'bolt', len: 50, grip: 22, kick: 30, bounds: [-23, 51, -13, 9] },
-  { id: 'hammer', name: 'War Hammer', price: 250, desc: 'Slow but HUGE. Smashes zombies flying and shakes the ground.',
-    cd: 0.8, pellets: 1, speed: 0, life: 0, dmg: 90, reach: 86, knock: 520, lift: 320, swing: 0.32, quake: 130, kind: 'melee', shake: 10, sfx: 'hammer', hitSfx: 'thud', len: 44, grip: 12, bounds: [-9, 48, -13, 13] },
+  { id: 'hammer', name: 'War Hammer', price: 250, desc: 'Slow but HUGE. Smashes zombies flying, and the shockwave hurts the whole crowd around.',
+    cd: 0.8, pellets: 1, speed: 0, life: 0, dmg: 130, reach: 90, knock: 520, lift: 320, swing: 0.32, quake: 160, quakeDmg: 0.5, slash: '#e8d8b0', kind: 'melee', shake: 10, sfx: 'hammer', hitSfx: 'thud', len: 44, grip: 12, bounds: [-9, 48, -13, 13] },
   { id: 'flame', name: 'Flamethrower', price: 300, desc: 'Short range fire that burns through whole crowds.',
     cd: 0.03, pellets: 2, spread: 0.2, speed: 540, dmg: 3, life: 0.42, knock: 10, pierce: 99, kind: 'flame', shake: 0.5, sfx: 'flame', len: 34, grip: 16, bounds: [-16, 38, -7, 13] },
   { id: 'crossbow', name: 'Boom Crossbow', price: 350, desc: 'Fires exploding bolts that arc through the air. KABOOM!',
@@ -37,8 +44,8 @@ const WEAPONS = [
     cd: 0.9, pellets: 1, spread: 0, speed: 3200, dmg: 250, life: 0.7, knock: 360, pierce: 8, kind: 'slug', shake: 7, sfx: 'sniper', len: 54, grip: 24, kick: 40, bounds: [-22, 55, -13, 11] },
   { id: 'rocket', name: 'Rocket Launcher', price: 450, desc: 'KA-BOOM! A huge blast that wrecks every zombie nearby.',
     cd: 1.0, pellets: 1, spread: 0.01, speed: 620, dmg: 320, life: 1.6, knock: 520, pierce: 1, kind: 'rocket', radius: 160, shake: 4, sfx: 'rocket', len: 31, grip: 12, kick: 120, bounds: [-24, 39, -12, 12] },
-  { id: 'saber', name: 'Laser Sword', price: 500, desc: 'A humming blade of pure light. Super fast slashes with long reach.',
-    cd: 0.22, pellets: 1, speed: 0, life: 0, dmg: 48, reach: 94, knock: 200, lift: 100, swing: 0.17, kind: 'melee', shake: 2, sfx: 'saber', hitSfx: 'zap', len: 52, grip: 0, bounds: [-5, 53, -6, 6] },
+  { id: 'saber', name: 'Laser Sword', price: 500, desc: 'A humming blade of pure light. Fast slashes with a HUGE reach that cut through whole crowds, riot shields and all.',
+    cd: 0.24, pellets: 1, speed: 0, life: 0, dmg: 110, reach: 150, cuts: true, slash: '#7fffa0', spark: '#9fffc0', knock: 200, lift: 100, swing: 0.17, kind: 'melee', shake: 2, sfx: 'saber', hitSfx: 'zap', len: 52, grip: 0, bounds: [-5, 53, -6, 6] },
   { id: 'aa12', name: 'AA-12 Auto Shotgun', price: 550, desc: 'A fully automatic shotgun. Hold fire for a storm of buckshot!',
     cd: 0.2, pellets: 6, spread: 0.2, speed: 1000, dmg: 8, life: 0.34, knock: 130, pierce: 1, kind: 'pellet', shake: 4, sfx: 'aa12', len: 37, grip: 22, kick: 25, bounds: [-18, 38, -10, 16] },
   { id: 'plasma', name: 'Plasma Rifle', price: 600, desc: 'Shoots glowing plasma balls that burn through 3 zombies.',
@@ -267,6 +274,22 @@ function drawGun(c, id, t = 0, loaded = true) {
       fillRR(c, 22, -4.5, 15, 6, 2, '#7a5aaa');                            // barrel
       circle(c, 39, -1.5, 2.6, '#8fffd0');
       c.fillStyle = '#1c1d22'; c.fillRect(-1, 3, 4, 7); fillRR(c, 9, 4, 6, 7, 2, '#2a1f40');
+      break;
+    }
+    case 'bat': {   // a wooden baseball bat with a taped grip
+      circle(c, -7, 0, 2.8, '#8a5a2e');                                     // knob
+      fillRR(c, -6, -1.7, 15, 3.4, 1.7, '#2a2a30');                         // taped grip
+      c.strokeStyle = '#44444c'; c.lineWidth = 0.6; c.beginPath(); for (const x of [-3, 1, 5]) { c.moveTo(x, -1.7); c.lineTo(x + 1.5, 1.7); } c.stroke();
+      poly(c, [8, -1.8, 38, -4.4, 43, -4, 45.5, 0, 43, 4, 38, 4.4, 8, 1.8], '#c8955a');   // thicker toward the end
+      c.fillStyle = 'rgba(255,235,200,0.4)'; c.fillRect(12, -2.4, 27, 1);
+      break;
+    }
+    case 'axe': {   // a red fire axe
+      fillRR(c, -9, -2, 52, 4, 2, '#7a4e2a');                               // long handle
+      c.fillStyle = '#4a2e18'; c.fillRect(-7, -2, 7, 4);
+      poly(c, [34, -3.5, 39, -12, 46, -12.5, 47, 3, 41, 11, 34, 3.5], '#c8372b');   // the head
+      poly(c, [44, -12.5, 48, -12, 48, 4, 42, 11, 45.5, 3], '#dfe6ee');    // the sharp steel edge
+      poly(c, [34, -3, 27, -6.5, 34, 2], '#a82a20');                         // the spike on the back
       break;
     }
     case 'sword': {

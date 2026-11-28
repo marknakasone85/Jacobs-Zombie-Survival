@@ -268,6 +268,10 @@ const Sound = (() => {
     },
     sword(x) { const b = bus(x, 0.7, 0.15); nz(b, { dur: 0.2, type: 'bandpass', f0: 500, f1: 3000, q: 1.6, vol: 0.9, atk: 0.04 }); },   // swish
     hammer(x) { const b = bus(x, 0.9, 0.2); nz(b, { dur: 0.34, type: 'bandpass', f0: 250, f1: 900, q: 1.2, vol: 1, atk: 0.08 }); },   // big whoosh
+    bat(x) { const b = bus(x, 0.7, 0.15); nz(b, { dur: 0.22, type: 'bandpass', f0: 350, f1: 1500, q: 1.4, vol: 0.9, atk: 0.05 }); },   // whoosh
+    axe(x) { const b = bus(x, 0.8, 0.18); nz(b, { dur: 0.28, type: 'bandpass', f0: 300, f1: 1800, q: 1.3, vol: 1, atk: 0.06 }); },   // heavy whoosh
+    bonk(x) { const b = bus(x, 0.8, 0.2); osc(b, { type: 'triangle', dur: 0.12, f0: 620, f1: 420, vol: 0.55 }); nz(b, { dur: 0.05, type: 'bandpass', f0: 1800, q: 2, vol: 0.7 }); },   // a wooden TOK
+    chop(x) { const b = bus(x, 0.9, 0.2), p = shaper(b, punch); nz(p, { dur: 0.09, type: 'bandpass', f0: 1400, f1: 500, q: 1.5, vol: 1 }); osc(p, { dur: 0.16, f0: 140, f1: 60, vol: 0.8 }); },   // a heavy CHOP
     saber(x) {   // vwoom
       const b = bus(x, 0.7, 0.25);
       osc(b, { type: 'sawtooth', dur: 0.22, f0: 95, f1: 150, vol: 0.4, atk: 0.02 });

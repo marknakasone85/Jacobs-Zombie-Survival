@@ -198,6 +198,7 @@ function tryShoot(p) {
 function meleeSwing(p, wp) {
   p.swingT = p.swingDur = wp.swing;
   const dir = p.facing, hit = new Set();
+  G.noShield = !!wp.cuts;   // the Laser Sword slices right through a riot shield
   for (const z of G.zombies) {
     if (z.dead) continue;
     const dx = (z.x - p.x) * dir;
@@ -206,14 +207,16 @@ function meleeSwing(p, wp) {
       const hx = z.x - dir * z.w * 0.3, hy = Math.max(z.y - z.h * 0.7, p.y - 52);
       hurtZombie(z, wp.dmg, dir * wp.knock, -wp.lift, true);
       goo(hx, hy, 6, dir);
-      sparks(hx, hy, 5, dir > 0 ? 0 : Math.PI, 0.8, wp.id === 'saber' ? '#9fffc0' : '#fff2c0', 300);
+      sparks(hx, hy, 5, dir > 0 ? 0 : Math.PI, 0.8, wp.spark || '#fff2c0', 300);
+      if (wp.homeRun && z.dead && Math.random() < 0.4) addText(z.x, z.y - z.h - 14, 'HOME RUN!', '#ffd23f', 14);   // the bat
     }
   }
+  G.noShield = false;
   if (wp.quake && p.onGround) {   // the war hammer shakes the ground around where it lands
     const qx = p.x + dir * 50;
     for (const z of G.zombies) {
       if (z.dead || hit.has(z) || !z.onGround || Math.abs(z.y - p.y) > 8 || Math.abs(z.x - qx) > wp.quake) continue;
-      hit.add(z); hurtZombie(z, wp.dmg * 0.35, (Math.sign(z.x - qx) || dir) * 260, -260, true);
+      hit.add(z); hurtZombie(z, wp.dmg * (wp.quakeDmg || 0.35), (Math.sign(z.x - qx) || dir) * 260, -260, true);
     }
     dust(qx, p.y, 10); ring(qx, p.y - 2, wp.quake, '#e8d8b0', 0.4);
   }
@@ -222,7 +225,7 @@ function meleeSwing(p, wp) {
     const dx = (b.x - p.x) * dir;
     if (dx + b.w / 2 > -12 && dx - b.w / 2 < wp.reach && b.y - b.h < p.y + 6 && b.y > p.y - p.h - 34) hitBarrel(b, wp.dmg, dir);
   }
-  addPart({ type: 'slash', x: p.x + dir * 6, y: p.y - 44, vx: 0, vy: 0, g: 0, life: 0.18, size: wp.reach, dir, col: wp.id === 'saber' ? '#7fffa0' : wp.id === 'hammer' ? '#e8d8b0' : '#ffffff' });
+  addPart({ type: 'slash', x: p.x + dir * 6, y: p.y - 44, vx: 0, vy: 0, g: 0, life: 0.18, size: wp.reach, dir, col: wp.slash || '#ffffff' });
   G.shake = Math.max(G.shake, hit.size ? wp.shake : wp.shake * 0.3);
   Sound.play(wp.sfx, p.x);
   if (hit.size) Sound.play(wp.hitSfx, p.x);

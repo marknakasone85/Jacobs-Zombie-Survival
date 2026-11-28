@@ -595,7 +595,7 @@ const Sound = (() => {
     if (!ready() || busy(kind === 'roar')) return;
     const T = ZTYPES[z.type];
     if (T && T.body) { try { animal(z, kind, T.body, !!T.boss); } catch (e) { /* audio hiccup: ignore */ } return; }
-    const v = ZV[z.type] || ZV.walker, f = rand(v.f0[0], v.f0[1]) * (z.voice || 1), x = z.x;
+    const v = (Object.prototype.hasOwnProperty.call(ZV, z.type) && ZV[z.type]) || ZV.walker, f = rand(v.f0[0], v.f0[1]) * (z.voice || 1), x = z.x;
     try {
       switch (kind) {
         case 'groan': {
@@ -739,7 +739,7 @@ const Sound = (() => {
   function play(name, x, extra) {
     if (Rec.on && FX[name]) Rec.push('au', 'p', [name, x === undefined ? null : Math.round(x), extra]);
     if (x === null) x = undefined;
-    if (!ready() || !FX[name]) return;
+    if (!ready() || !Object.prototype.hasOwnProperty.call(FX, name)) return;   // a name from a Wi-Fi host like "constructor" finds nothing
     if (LIMITS[name] && limited(name, LIMITS[name])) return;
     if (busy(!EXTRAS.has(name))) return;
     try { FX[name](x, extra); } catch (e) { /* audio hiccup: ignore */ }

@@ -272,13 +272,17 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
         if self.wrong_address():
             return
         path = urllib.parse.urlsplit(self.path).path
+        # A refused message's body is never read, so close the connection: the next request can't get mixed up with it.
         if not path.startswith("/net/"):
+            self.close_connection = True
             return self.json_reply(405, {"error": "Not allowed"})
         if self.headers.get("X-Zombie") != "1":
+            self.close_connection = True
             return self.json_reply(403, {"error": "Not allowed"})
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
+            self.close_connection = True
             return self.json_reply(400, {"error": "Bad request"})
         # Only the host's own computer sends big messages (the game updates). A negative length
         # used to mean "read until they stop sending", with no limit at all.
@@ -288,7 +292,7 @@ class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
             return self.json_reply(413, {"error": "Message too big"})
         try:
             data = json.loads(self.rfile.read(length) or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):   # RecursionError: JSON nested thousands of levels deep
             return self.json_reply(400, {"error": "Bad request"})
         if not isinstance(data, dict):
             return self.json_reply(400, {"error": "Bad request"})

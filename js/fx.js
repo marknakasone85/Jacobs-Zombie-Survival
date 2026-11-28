@@ -78,7 +78,7 @@ function updateFX(dt) {
   for (let i = ps.length - 1; i >= 0; i--) {
     const p = ps[i];
     p.life -= dt;
-    if (p.life <= 0) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }
+    if (!(p.life > 0)) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }   // (a broken life, like NaN, ends it too)
     p.vy += p.g * dt;
     if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; }
     p.x += p.vx * dt; p.y += p.vy * dt;

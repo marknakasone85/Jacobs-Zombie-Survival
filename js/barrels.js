@@ -191,7 +191,7 @@ function shockZombie(z, t) {
 // A jagged lightning bolt from (x1, y1) to (x2, y2). seed picks the zigzag, so it flickers when the seed changes.
 function zigzag(c, x1, y1, x2, y2, seed) {
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
-  const n = Math.max(3, Math.round(len / 16));
+  const n = clamp(Math.round(len / 16), 3, 120);   // capped: a bolt across the whole sky can't stall the frame
   c.beginPath(); c.moveTo(x1, y1);
   for (let i = 1; i < n; i++) { const off = (hash(seed * 13.7 + i * 3.1) - 0.5) * Math.min(26, len * 0.3); c.lineTo(x1 + dx * i / n + nx * off, y1 + dy * i / n + ny * off); }
   c.lineTo(x2, y2);
@@ -389,7 +389,7 @@ function drawFirePool(c, q, w, a) {
   c.globalCompositeOperation = 'lighter';
   c.globalAlpha = 0.3 * a; c.fillStyle = '#ff7a2e';
   c.beginPath(); c.ellipse(q.x, q.y - 10, w / 2 + 10, 24, 0, 0, Math.PI * 2); c.fill();
-  const n = Math.max(5, Math.round(w / 18));
+  const n = clamp(Math.round(w / 18), 5, 60);
   for (let i = 0; i < n; i++) {
     const fx = q.x + ((i + 0.5) / n - 0.5) * (w - 16) + (hash(i + q.x) - 0.5) * 8;
     const flick = 0.6 + 0.4 * Math.sin(G.t * (9 + hash(i * 3.1) * 6) + i * 1.7), fh = (28 + hash(i * 5.7 + q.x) * 34) * flick * (0.4 + 0.6 * a);

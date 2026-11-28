@@ -1129,14 +1129,17 @@ wire('tShopBtn', () => openShop({ level: save.unlocked - 1, wave: 0 }));
 const SAVE_CODE_MAX = 20000;
 function makeSaveCode() {
   const keep = { players: save.players, unlocked: save.unlocked, beaten: save.beaten, numPlayers: save.numPlayers, lv: save.lv };
-  return 'ZS1-' + btoa(JSON.stringify(keep)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const bytes = new TextEncoder().encode(JSON.stringify(keep));   // as UTF-8, so any letter in a save can't break the code
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return 'ZS1-' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function readSaveCode(text) {   // the save inside a code, or null if it isn't one
   const code = String(text || '').replace(/\s+/g, '');
   const m = code.length <= SAVE_CODE_MAX && /^ZS1-([A-Za-z0-9_\-+/]+=*)$/.exec(code);   // (plain base64 with + / = works too)
   if (!m) return null;
   try {
-    const s = JSON.parse(atob(m[1].replace(/=+$/, '').replace(/-/g, '+').replace(/_/g, '/')));
+    const bin = atob(m[1].replace(/=+$/, '').replace(/-/g, '+').replace(/_/g, '/'));
+    const s = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
     return s && typeof s === 'object' && !Array.isArray(s) && Array.isArray(s.players) ? s : null;
   } catch (e) { return null; }
 }

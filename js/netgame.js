@@ -102,9 +102,13 @@ const NetGame = {
     const p = G.players.find(q => q.id === from);
     switch (m.t) {
       case 'hello':
-        s.prof = cleanProfile(m.prof);
-        if (p) { p.prof = s.prof; if (!s.prof.owned.includes(p.weapon)) p.weapon = s.prof.equipped; applyGear(p); }
-        else this.addMidGame(s);
+        // A guest's coins and guns are taken once, when they arrive. After that the host keeps the score:
+        // a second hello (a reconnect, or someone sending it on purpose) must not refill armor, health or grenades.
+        if (!s.helloed) {
+          s.helloed = true; s.prof = cleanProfile(m.prof);
+          if (p) { p.prof = s.prof; if (!s.prof.owned.includes(p.weapon)) p.weapon = s.prof.equipped; applyGear(p); }
+        }
+        if (!p) this.addMidGame(s);
         renderLobbyOrShop();
         break;
       case 'in': {
@@ -205,69 +209,90 @@ const NetGame = {
   },
   // Guest: turn the host's snapshot into things we can draw.
   apply(s) {
-    if (s.n <= this.lastN && s.n > 5) return;   // an old one that arrived late
-    this.lastN = s.n;
-    if (!G.level || G.levelIndex !== s.lv || G.level !== LEVELS[s.lv]) { G.levelIndex = s.lv; G.level = LEVELS[s.lv] || LEVELS[0]; G.platforms = buildPlatforms(G.level); }
-    const before = G.state;
-    G.state = s.st; G.waveIndex = s.wv; G.camX = s.cam; G.netLeft = s.left; G.shake = s.sh; G.hurtFlash = Math.max(G.hurtFlash, s.hf);
-    const oldP = new Map(G.players.map(p => [p.id, p]));
-    G.players = s.pl.map(a => {
-      const p = oldP.get(a[0]) || makePlayer(a[0], a[1], { ctrl: CONTROLS.remote, prof: newProfile(), remote: {} });
-      [, p.x, p.y, p.vx, p.facing, p.aim] = a;
-      p.onGround = !!a[6]; p.hp = a[7]; p.dead = !!a[8]; p.deadT = a[9]; p.inv = a[10];
-      p.weapon = WEAPON_IDS[a[11]] || 'pistol'; p.recoil = a[12]; p.flashT = a[13]; p.walkT = a[14]; p.cd = a[15] ? 0 : 1;
-      p.prof.coins = a[16]; p.coinPulse = a[17]; p.targetUid = a[18]; p.aimMode = a[19] ? 'mouse' : 'keys'; p.firing = !!a[20];
-      p.prof.owned = maskOwned(a[21]); p.prof.equipped = p.weapon; p.maxHp = a[22];
-      if (a[23] > (p.swingT || 0) + 0.02) { p.swingT = a[23]; p.swingDur = a[24]; }   // a new melee swing started (we animate it here)
-      p.armorId = ARMOR_IDS[(a[25] || 0) - 1] || ''; p.armor = a[26] || 0; p.maxArmor = a[27] || 0;   // armor and health boosts
-      p.prof.armors = maskArmors(a[28] || 0); p.prof.armor = p.armorId; p.prof.boost = a[29] || 0;
-      p.prof.nades = Object.fromEntries(NADE_IDS.map((id, i) => [id, (Array.isArray(a[30]) && +a[30][i]) || 0])); p.prof.nade = NADE_IDS[a[31]] || 'frag';
-      if ((a[32] || 0) > (p.throwT || 0) + 0.02) p.throwT = a[32];   // a new grenade throw started (we animate it here)
+    // A strange snapshot must never freeze this screen or put HTML into it: every number is made a real, limited
+    // number, every name must be a known one, every list has a cap (the helpers are at the end of this file).
+    const n = +s.n;
+    if (!Number.isInteger(n)) return;
+    if (n <= this.lastN && n > 5 && this.lastN - n < 5000) return;   // an old one that arrived late (a big jump back = the host started again)
+    this.lastN = n;
+    const lv = Number.isInteger(s.lv) && LEVELS[s.lv] ? s.lv : 0;
+    if (!G.level || G.levelIndex !== lv || G.level !== LEVELS[lv]) { G.levelIndex = lv; G.level = LEVELS[lv]; G.platforms = buildPlatforms(G.level); }
+    const before = G.state, L = G.level, maxX = Math.max(0, L.worldW - W);
+    if (NET_STATES.has(s.st)) G.state = s.st;
+    G.waveIndex = int(s.wv, 0, L.waves.length - 1); G.camX = num(s.cam, 0, maxX); G.netLeft = int(s.left, 0, 1e5); G.shake = num(s.sh, 0, 40); G.hurtFlash = Math.max(G.hurtFlash, num(s.hf, 0, 1));
+    const oldP = new Map(G.players.map(p => [p.id, p])), seen = new Set();
+    G.players = list(s.pl, 4).filter(a => Number.isInteger(a[0]) && a[0] >= 0 && a[0] < 4 && !seen.has(a[0]) && seen.add(a[0])).map(a => {
+      const p = oldP.get(a[0]) || makePlayer(a[0], 0, { ctrl: CONTROLS.remote, prof: newProfile(), remote: {} });
+      p.x = num(a[1], -XY, XY); p.y = num(a[2], -XY, XY); p.vx = num(a[3], -1e4, 1e4); p.facing = a[4] === -1 ? -1 : 1; p.aim = num(a[5], -7, 7);
+      p.onGround = !!a[6]; p.hp = num(a[7], 0, 1e4); p.dead = !!a[8]; p.deadT = num(a[9], 0, 1e4); p.inv = num(a[10], -1e4, 1e4);
+      p.weapon = pickOf(WEAPON_IDS, a[11], 'pistol'); p.recoil = num(a[12], 0, 2); p.flashT = num(a[13], -1e4, 1); p.walkT = num(a[14], -1e6, 1e6); p.cd = a[15] ? 0 : 1;
+      p.prof.coins = int(a[16], 0, 1e7); p.coinPulse = num(a[17], 0, 2); p.targetUid = num(a[18], 0, 1e12); p.aimMode = a[19] ? 'mouse' : 'keys'; p.firing = !!a[20];
+      p.prof.owned = maskOwned(int(a[21], 0, 2 ** 31)); p.prof.equipped = p.weapon; p.maxHp = num(a[22], 1, 1e4, 100);
+      const swing = num(a[23], 0, 5);
+      if (swing > (p.swingT || 0) + 0.02) { p.swingT = swing; p.swingDur = num(a[24], 0.01, 5, 0.3); }   // a new melee swing started (we animate it here)
+      p.armorId = pickOf(ARMOR_IDS, int(a[25], 0, 99) - 1, ''); p.armor = num(a[26], 0, 1e4); p.maxArmor = num(a[27], 0, 1e4);   // armor and health boosts
+      p.prof.armors = maskArmors(int(a[28], 0, 2 ** 31)); p.prof.armor = p.armorId; p.prof.boost = int(a[29], 0, HEALTH_BOOSTS.length);
+      p.prof.nades = Object.fromEntries(NADE_IDS.map((id, i) => [id, Array.isArray(a[30]) ? int(a[30][i], 0, 99) : 0])); p.prof.nade = pickOf(NADE_IDS, a[31], 'frag');
+      const thr = num(a[32], 0, 5);
+      if (thr > (p.throwT || 0) + 0.02) p.throwT = thr;   // a new grenade throw started (we animate it here)
       p.veh = G.level.vehicle || false; p.vface = a[33] === -1 ? -1 : 1;   // in a truck or helicopter on the vehicle levels (js/vehicles.js)
       return p;
     });
     const oldZ = new Map(G.zombies.map(z => [z.uid, z]));
-    G.zombies = s.zs.map(a => {
-      let z = oldZ.get(a[0]);
-      if (!z) { z = makeZombieBody(ZTYPE_NAMES[a[1]] || 'walker', [a[11], a[12], a[13]], a[15] || 1); z.uid = a[0]; }
-      [, , z.x, z.y, z.facing] = a;
-      z.flash = a[5] ? 0.05 : 0; z.dead = !!a[6]; z.deadT = a[7]; z.walkT = a[8]; z.atkAnim = a[9]; z.hp = a[10]; z.maxHp = 1; z.phase = a[14];
-      z.pose = a[16] || 0; z.onGround = a[17] !== 0;   // a charging sheep, a hopping kangaroo...
+    G.zombies = list(s.zs, 400).map(a => {
+      const uid = num(a[0], 0, 1e12);
+      let z = oldZ.get(uid);
+      if (!z) { z = makeZombieBody(pickOf(ZTYPE_NAMES, a[1], 'walker'), [int(a[11], 0, 9), int(a[12], 0, 9), int(a[13], 0, 9)], num(a[15], 0.5, 2, 1)); z.uid = uid; }
+      z.x = num(a[2], -XY, XY); z.y = num(a[3], -XY, XY); z.facing = a[4] === -1 ? -1 : 1;
+      z.flash = a[5] ? 0.05 : 0; z.dead = !!a[6]; z.deadT = num(a[7], 0, 1e4); z.walkT = num(a[8], -1e6, 1e6); z.atkAnim = num(a[9], 0, 2); z.hp = num(a[10], 0, 1); z.maxHp = 1; z.phase = num(a[14], -1e4, 1e4);
+      z.pose = int(a[16], 0, 3); z.onGround = a[17] !== 0;   // a charging sheep, a hopping kangaroo...
       z.frozen = a[18] ? 1 : 0;                          // stuck in a block of ice
       z.sticky = a[19] ? 1 : 0; z.shocked = a[20] ? 1 : 0;   // stuck in slime, zapped by lightning (js/barrels.js)
-      z.shield = +a[21] || 0; z.maxShield = 1; z.rage = a[22] ? 1 : 0;   // a riot shield (how much is left), gone wild after a scream (js/specials.js)
+      z.shield = num(a[21], 0, 1); z.maxShield = 1; z.rage = a[22] ? 1 : 0;   // a riot shield (how much is left), gone wild after a scream (js/specials.js)
       return z;
     });
-    G.boss = s.boss ? G.zombies.find(z => z.uid === s.boss) || null : null;
+    const bossUid = num(s.boss, 0, 1e12);
+    G.boss = bossUid ? G.zombies.find(z => z.uid === bossUid) || null : null;
     for (const p of G.players) p.target = p.targetUid ? G.zombies.find(z => z.uid === p.targetUid) || null : null;
-    G.bullets = s.bu.map(a => ({ kind: BULLET_KINDS[a[0]], x: a[1], y: a[2], vx: a[3], vy: a[4], life: a[5], max: 1, dist: 1, hide: 0 }));
-    G.nades = (s.gr || []).map(a => ({ type: NADE_IDS[a[0]] || 'frag', x: a[1], y: a[2], rot: a[3], stuck: !!a[4], fuse: a[5] }));
-    G.pools = (s.po || []).map(a => ({ x: a[0], y: a[1], w: a[2], k: a[3], kind: POOL_KINDS[a[4]] || 'acid' }));
-    G.shots = (s.es || []).map(a => ({ kind: SHOT_IDS[a[0]] || 'snow', x: a[1], y: a[2], rot: a[3] || 0 }));
-    if (Array.isArray(s.kc)) G.netKills = s.kc;
-    if (Array.isArray(s.rs)) [G.rescueT, G.rescueX] = s.rs;
-    if (Array.isArray(s.cr) && Number.isFinite(s.cr[0])) G.credT = s.cr[0];   // the end credits
-    if (Array.isArray(s.mp) && s.mp.length === 2 && s.mp.every(Number.isFinite) && s.mp[1] >= 0 && s.mp[1] < LEVELS.length - 1) [G.mapT, G.mapFrom] = [s.mp[0], s.mp[1] | 0];   // the escape map
-    if (Array.isArray(s.fn) && s.fn.every(Number.isFinite)) {
-      const F = G.finale = G.finale || {};
-      [F.t, F.x, F.bx, F.gx, F.endT] = s.fn; F.jx = s.fn[5] ?? F.x; F.hx = s.fn[6] ?? F.x; F.slow = clamp(s.fn[7] || 1, 0.1, 1);
+    G.bullets = list(s.bu, 1500).map(a => ({ kind: pickOf(BULLET_KINDS, a[0], 'bullet'), x: num(a[1], -XY, XY), y: num(a[2], -XY, XY), vx: num(a[3], -1e4, 1e4), vy: num(a[4], -1e4, 1e4), life: num(a[5], 0, 1), max: 1, dist: 1, hide: 0 }));
+    G.nades = list(s.gr, 100).map(a => ({ type: pickOf(NADE_IDS, a[0], 'frag'), x: num(a[1], -XY, XY), y: num(a[2], -XY, XY), rot: num(a[3], -1e4, 1e4), stuck: !!a[4], fuse: num(a[5], 0, 10) }));
+    G.pools = list(s.po, 40).map(a => ({ x: num(a[0], -XY, XY), y: num(a[1], -XY, XY), w: num(a[2], 0, 600), k: num(a[3], 0, 1), kind: pickOf(POOL_KINDS, a[4], 'acid') }));
+    G.shots = list(s.es, 100).map(a => ({ kind: pickOf(SHOT_IDS, a[0], 'snow'), x: num(a[1], -XY, XY), y: num(a[2], -XY, XY), rot: num(a[3], -1e4, 1e4) }));
+    if (Array.isArray(s.kc)) G.netKills = [int(s.kc[0], 0, 1e7), int(s.kc[1], 0, 1e7)];
+    if (Array.isArray(s.rs)) { G.rescueT = num(s.rs[0], 0, 1e3); G.rescueX = num(s.rs[1], 0, L.worldW); }   // the ending (js/rescue.js)
+    if (Array.isArray(s.cr)) G.credT = num(s.cr[0], 0, 1e4);   // the end credits (js/credits.js)
+    if (Array.isArray(s.mp) && Number.isInteger(s.mp[1]) && s.mp[1] >= 0 && s.mp[1] < LEVELS.length - 1) { G.mapT = num(s.mp[0], 0, 1e4); G.mapFrom = s.mp[1]; }   // the escape map (js/escape.js)
+    if (Array.isArray(s.fn) && s.fn.length <= 8 && s.fn.every(Number.isFinite)) {   // the twist on the finale level (js/finale.js)
+      const F = G.finale = G.finale || {}, at = i => num(s.fn[i], -XY, XY);
+      F.t = num(s.fn[0], 0, 1e4); F.x = at(1); F.bx = at(2); F.gx = at(3); F.endT = num(s.fn[4], 0, 1e4);
+      F.jx = s.fn[5] === undefined ? F.x : at(5); F.hx = s.fn[6] === undefined ? F.x : at(6); F.slow = num(s.fn[7], 0.1, 1, 1);
     } else G.finale = null;
-    G.barrels = (s.ba || []).map(a => {
-      const kind = BARREL_IDS[a[0]] || 'boom', T = BARRELS[kind], f = a[4] | 0;
-      return { kind, T, w: T.w, h: T.h, x: a[1], y: a[2], cx: a[1], cy: a[2], rot: a[3] || 0, gone: !!(f & 1), fly: !!(f & 2), armed: !!(f & 4),
-        hpK: a[5], drop: a[6] || 0, wob: a[7] || 0, flash: a[8] || 0 };
+    G.barrels = list(s.ba, 80).map(a => {
+      const kind = pickOf(BARREL_IDS, a[0], 'boom'), T = BARRELS[kind], f = int(a[4], 0, 7), x = num(a[1], -XY, XY), y = num(a[2], -XY, XY);
+      return { kind, T, w: T.w, h: T.h, x, y, cx: x, cy: y, rot: num(a[3], -1e4, 1e4), gone: !!(f & 1), fly: !!(f & 2), armed: !!(f & 4),
+        hpK: num(a[5], 0, 1), drop: num(a[6], 0, 1), wob: num(a[7], 0, 1), flash: num(a[8], 0, 1) };
     });
-    G.beams = s.bm.map(a => ({ x1: a[0], y1: a[1], x2: a[2], y2: a[3], t: a[4], max: 0.16 }));
-    G.coins = s.co.map(a => ({ kind: a[0] ? 'heart' : 'coin', val: a[1], x: a[2], y: a[3], baseY: a[3], float: !!a[4], t: a[5], spin: 0, pull: !!a[6], vx: a[7] || 0, vy: a[8] || 0 }));
-    for (const [name, args] of s.fx || []) if (FX_NAMES.has(name) && Array.isArray(args)) window[name](...args);
-    for (const [k, a] of s.au || []) {
-      if (k === 'p') Sound.play(a[0], a[1] === null ? undefined : a[1], a[2]);
-      else if (k === 'z') Sound.zombie({ type: a[0], voice: a[1], x: a[2] }, a[3]);
+    G.beams = list(s.bm, 50).map(a => ({ x1: num(a[0], -XY, XY), y1: num(a[1], -XY, XY), x2: num(a[2], -XY, XY), y2: num(a[3], -XY, XY), t: num(a[4], 0, 0.16), max: 0.16 }));
+    G.coins = list(s.co, 600).map(a => { const y = num(a[3], -XY, XY); return { kind: a[0] ? 'heart' : 'coin', val: int(a[1], 0, 100), x: num(a[2], -XY, XY), y, baseY: y, float: !!a[4], t: num(a[5], 0, 1e4), spin: 0, pull: !!a[6], vx: num(a[7], -1e4, 1e4), vy: num(a[8], -1e4, 1e4) }; });
+    for (const item of list(s.fx, 500)) {   // the effects and sounds the host made since the last snapshot
+      const args = FX_NAMES.has(item[0]) && Array.isArray(item[1]) ? cleanFx(item[0], item[1]) : null;
+      if (args) try { window[item[0]](...args); } catch (e) { /* one odd effect must not stop the rest */ }
     }
-    if (s.shop) this.shopData = s.shop;
-    if (s.run) G.run = s.run;
-    if (s.lobby) this.lobbyData = s.lobby;
-    for (const i of (s.won && s.won[Net.id]) || []) if (Number.isInteger(i) && !save.beaten.includes(i)) markBeaten(i);
+    for (const [k, a] of list(s.au, 300)) {
+      if (!Array.isArray(a) || typeof a[0] !== 'string') continue;
+      try {
+        if (k === 'p') Sound.play(str(a[0], 24), a[1] === null ? undefined : num(a[1], -XY, XY), typeof a[2] === 'number' ? a[2] : undefined);
+        else if (k === 'z' && own(ZTYPES, a[0])) Sound.zombie({ type: a[0], voice: num(a[1], 0.5, 2, 1), x: num(a[2], -XY, XY) }, str(a[3], 12));
+      } catch (e) { /* a sound that can't play is skipped */ }
+    }
+    if (s.shop && typeof s.shop === 'object') {
+      const nx = s.shop.next && typeof s.shop.next === 'object' ? s.shop.next : {};
+      this.shopData = { next: { level: int(nx.level, 0, LEVELS.length - 1), wave: int(nx.wave, 0, 99) }, ready: list(s.shop.ready, 4, false).filter(Number.isInteger) };
+    }
+    if (s.run && typeof s.run === 'object') G.run = { kills: int(s.run.kills, 0, 1e7), coins: [0, 1, 2, 3].map(i => (Array.isArray(s.run.coins) ? int(s.run.coins[i], 0, 1e7) : 0)) };
+    if (s.lobby) this.lobbyData = list(s.lobby, 4).map(q => [int(q[0], 0, 3), int(q[1], 0, 1e7)]);
+    const won = s.won && typeof s.won === 'object' && own(s.won, String(Net.id)) ? s.won[Net.id] : null;
+    for (const i of list(won, LEVELS.length, false)) if (Number.isInteger(i) && i >= 0 && i < LEVELS.length && !save.beaten.includes(i)) markBeaten(i);
     this.saveMine();
     if (G.state !== before) this.guestStateChanged(before);
     else if (G.state === 'shop') renderShop(true);
@@ -380,4 +405,47 @@ function leaveWifi(message) {
   clearWorld(); G.players = [];
   toTitle('net');
   if (message) $('netErr').textContent = message;
+}
+
+// ---- Checking what the host sends (a guest's screen must never freeze, crash or show HTML from a strange snapshot) ----
+const XY = 1e5;   // no place in any level is further away than this
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const NET_STATES = new Set(['lobby', 'playing', 'cleared', 'dying', 'shop', 'over', 'win', 'map', 'rescue', 'credits']);   // the states a host sends
+const num = (v, lo, hi, d = 0) => { const x = +v; return Number.isFinite(x) ? clamp(x, lo, hi) : clamp(d, lo, hi); };
+const int = (v, lo, hi, d = 0) => Math.floor(num(v, lo, hi, d));
+const str = (v, max = 80) => (typeof v === 'string' ? v.slice(0, max) : '');
+const pickOf = (arr, i, d) => (Number.isInteger(i) && i >= 0 && i < arr.length ? arr[i] : d);
+// The first `max` items of a list (only lists inside it, unless rows = false).
+const list = (v, max, rows = true) => (Array.isArray(v) ? v.slice(0, max).filter(a => !rows || Array.isArray(a)) : []);
+const colOf = v => (typeof v === 'string' && v.length <= 32 && /^(#[0-9a-f]{3,8}|rgba?\([0-9., ]+\))$/i.test(v) ? v : undefined);
+const PART_TYPES = new Set(['dust', 'fire', 'flash', 'goo', 'plus', 'ring', 'shell', 'slash', 'smoke', 'spark', 'tracer', 'zap']);
+// How to check each effect's arguments: 'x' = a place, 's' = short text, 'c' = a colour, [lo, hi] = a number in that range.
+const FX_ARGS = {
+  goo: ['x', 'x', [0, 60], [-1, 1], [0, 3], 's'], sparks: ['x', 'x', [0, 60], [-10, 10], [0, 7], 'c', [0, 3000]],
+  smoke: ['x', 'x', [0, 40], [0, 80], 'c'], fireBurst: ['x', 'x', [0, 60], [0, 4]], dust: ['x', 'x', [0, 40], 'c'],
+  ring: ['x', 'x', [0, 800], 'c', [0.01, 3]], flashAt: ['x', 'x', [0, 600]], addText: ['x', 'x', 's', 'c', [6, 48]],
+  hitNum: [[0, 1e12], 'x', 'x', [0, 1e7]], banner: ['s', 's', [0, 8], 'c'], toast: ['s'],
+};
+function cleanFx(name, args) {
+  if (name === 'addPart') { const p = cleanPart(args[0]); return p ? [p] : null; }
+  const spec = own(FX_ARGS, name) ? FX_ARGS[name] : null;
+  if (!spec) return null;
+  return spec.map((t, i) => {
+    const v = args[i];
+    if (v === undefined || v === null) return undefined;   // undefined = the effect's own default
+    return t === 'x' ? num(v, -XY, XY) : t === 's' ? str(v) : t === 'c' ? colOf(v) : num(v, t[0], t[1]);
+  });
+}
+function cleanPart(p) {
+  if (!p || typeof p !== 'object' || !PART_TYPES.has(p.type)) return null;
+  const o = { type: p.type, life: num(p.life, 0.01, 5, 0.3), size: num(p.size, 0, 400, 4) };
+  for (const k of ['x', 'y', 'x2', 'y2']) if (p[k] !== undefined || k === 'x' || k === 'y') o[k] = num(p[k], -XY, XY);   // every particle has a place
+  for (const k of ['vx', 'vy', 'g', 'drag', 'rot', 'vr', 'bounce', 'seed', 'dir']) if (p[k] !== undefined) o[k] = num(p[k], -1e4, 1e4);
+  for (const k of ['vx', 'vy', 'g']) if (o[k] === undefined) o[k] = 0;
+  if (o.type === 'zap' || o.type === 'tracer') { if (o.x2 === undefined) o.x2 = o.x; if (o.y2 === undefined) o.y2 = o.y; }
+  if (o.type === 'zap' && o.seed === undefined) o.seed = 1;
+  if (o.type === 'shell') { if (o.rot === undefined) o.rot = 0; if (o.vr === undefined) o.vr = 0; }
+  const col = colOf(p.col); if (col) o.col = col;
+  if (p.floor) o.floor = true;
+  return o;
 }

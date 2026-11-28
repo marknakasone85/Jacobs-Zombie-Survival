@@ -240,7 +240,7 @@ function pLeg(c, x, y, ang, jeans, shoe, pad) {
 function muzzleFlash(c, x, y, kind) {
   const s = kind === 'pellet' ? 1.4 : kind === 'slug' || kind === 'rocket' ? 1.6 : 1;
   c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter';
-  if (kind === 'laser') { circle(c, 3, 0, 8, 'rgba(90,255,255,.8)'); circle(c, 3, 0, 4, '#fff'); }
+  if (kind === 'laser') { circle(c, 3, 0, 11, 'rgba(255,60,40,.8)'); circle(c, 3, 0, 5, '#fff'); }
   else { poly(c, [0, -5 * s, 9 * s, -1.5 * s, 18 * s, 0, 9 * s, 1.5 * s, 0, 5 * s, 4 * s, 0], '#ffd36b'); circle(c, 3 * s, 0, 4.5 * s, '#fff4c0'); }
   c.restore();
 }

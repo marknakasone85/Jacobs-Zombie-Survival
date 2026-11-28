@@ -239,11 +239,12 @@ const Sound = (() => {
       osc(p, { dur: 0.5, f0: 110, f1: 35, vol: 1.1 });
       for (let i = 0; i < 12; i++) nz(b, { at: 0.15 + Math.random() * 1.1, dur: 0.025, type: 'bandpass', f0: 1500 + Math.random() * 4000, q: 4, vol: 0.4 });
     },
-    laser(x) {
-      const b = bus(x, 0.6, 0.35, 0.1);
-      osc(b, { type: 'sawtooth', dur: 0.26, f0: 2200, f1: 140, vol: 0.5 });
-      osc(b, { type: 'square', dur: 0.2, f0: 1100, f1: 80, vol: 0.25 });
-      nz(b, { dur: 0.12, type: 'highpass', f0: 4000, vol: 0.4 });
+    laser(x) {   // the giant red laser: a zap with a deep VWOOM under it
+      const b = bus(x, 0.65, 0.35, 0.1);
+      osc(b, { type: 'sawtooth', dur: 0.28, f0: 1800, f1: 120, vol: 0.5 });
+      osc(b, { type: 'square', dur: 0.22, f0: 900, f1: 70, vol: 0.25 });
+      osc(b, { type: 'sine', dur: 0.32, f0: 110, f1: 45, vol: 0.55 });
+      nz(b, { dur: 0.14, type: 'highpass', f0: 3600, vol: 0.4 });
     },
     magnum(x) {   // a huge BANG, then the cylinder clicks round
       const b = bus(x, 1.05, 0.38, 0.4), p = shaper(b, punch);

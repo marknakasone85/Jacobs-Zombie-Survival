@@ -127,10 +127,10 @@ You start with a plain 9mm pistol: save up after the first wave for the Pump Sho
 | Laser Sword | 500 | melee: a humming blade of light, super fast with long reach |
 | AA-12 Auto Shotgun | 550 | a fully automatic shotgun: hold fire for a storm of buckshot |
 | Plasma Rifle | 600 | glowing plasma balls that burn through 3 zombies |
-| Minigun | 700 | a spinning wall of bullets |
+| Minigun | 700 | six spinning barrels of 7.62 rifle rounds: 40 damage a bullet, each going through 3 zombies, about 20 a second |
 | Grenade Launcher | 750 | lobs grenades in an arc (it aims the arc for you); they bounce once, then explode |
 | Heavy Incinerator | 850 | a monster flamethrower: twice as far and much hotter |
-| Laser Cannon | 1000 | a beam through every zombie in a line |
+| Laser Cannon | 1000 | a GIANT red laser beam: 150 damage to every zombie in a line, right across the screen |
 | Quad Rocket System | 1200 | the ultimate weapon: four high explosive rockets at once that fly far, smash through 5 zombies each and end in huge explosions. The most damage of any weapon |
 
 ## Grenades

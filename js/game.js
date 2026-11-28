@@ -252,10 +252,15 @@ function fireLaser(p, sx, sy, mx, my, a, wp) {
   let end = wp.range;
   if (dy > 0) end = Math.min(end, (GROUND - sy) / dy);
   G.noShield = true;   // lasers burn right through a riot shield
+  const bw = wp.beam || 0;   // a thick beam also catches zombies just off the line
   for (const z of G.zombies.slice()) {
     if (z.dead) continue;
-    const t = rayBox(sx, sy, dx, dy, z.x - z.w / 2, z.y - z.h, z.x + z.w / 2, z.y);
-    if (t !== null && t <= end) { hurtZombie(z, wp.dmg, (Math.sign(dx) || 1) * wp.knock, -60, true); goo(sx + dx * t, sy + dy * t, 4, Math.sign(dx)); }
+    const t = rayBox(sx, sy, dx, dy, z.x - z.w / 2 - bw, z.y - z.h - bw, z.x + z.w / 2 + bw, z.y + bw);
+    if (t !== null && t <= end) {
+      hurtZombie(z, wp.dmg, (Math.sign(dx) || 1) * wp.knock, -60, true);
+      goo(sx + dx * t, sy + dy * t, 4, Math.sign(dx));
+      sparks(sx + dx * t, sy + dy * t, 3, a + Math.PI, 0.9, '#ff6a4a', 240);
+    }
   }
   G.noShield = false;
   for (const b of G.barrels) {
@@ -265,7 +270,7 @@ function fireLaser(p, sx, sy, mx, my, a, wp) {
   }
   const ex = sx + dx * end, ey = sy + dy * end;
   G.beams.push({ x1: mx, y1: my, x2: ex, y2: ey, t: 0.16, max: 0.16 });
-  sparks(ex, ey, 6, a + Math.PI, 0.8, '#7ff', 260);
+  sparks(ex, ey, 8, a + Math.PI, 0.8, '#ff7a5a', 280);
 }
 function drawBullets(c) {
   for (const b of G.bullets) {
@@ -312,12 +317,14 @@ function drawBullets(c) {
     c.globalAlpha = 0.5; circle(c, b.x, b.y, 9, '#3fffa0');
     c.globalAlpha = 1; circle(c, b.x, b.y, 4, '#eafff4');
   }
-  for (const bm of G.beams) {
-    const k = bm.t / bm.max;
-    c.globalAlpha = k * 0.45; c.strokeStyle = '#3ff'; c.lineWidth = 12 * k + 2;
-    c.beginPath(); c.moveTo(bm.x1, bm.y1); c.lineTo(bm.x2, bm.y2); c.stroke();
-    c.globalAlpha = k; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(bm.x1, bm.y1); c.lineTo(bm.x2, bm.y2); c.stroke();
+  for (const bm of G.beams) {   // the Laser Cannon's giant red beam: a wide red glow, a hot orange-red middle, a white core
+    const k = bm.t / bm.max, line = (col, w, a) => { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(bm.x1, bm.y1); c.lineTo(bm.x2, bm.y2); c.stroke(); };
+    c.lineCap = 'round';
+    line('#ff1a1a', 34 * k + 8, k * 0.28);
+    line('#ff3a2a', 16 * k + 4, k * 0.7);
+    line('#ffb08a', 7 * k + 2, k);
+    line('#ffffff', 2.5, k);
+    c.lineCap = 'butt';
   }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }

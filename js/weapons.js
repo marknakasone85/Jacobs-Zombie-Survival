@@ -42,14 +42,16 @@ const WEAPONS = [
     cd: 0.2, pellets: 6, spread: 0.2, speed: 1000, dmg: 8, life: 0.34, knock: 130, pierce: 1, kind: 'pellet', shake: 4, sfx: 'aa12', len: 37, grip: 22, kick: 25, bounds: [-18, 38, -10, 16] },
   { id: 'plasma', name: 'Plasma Rifle', price: 600, desc: 'Shoots glowing plasma balls that burn through 3 zombies.',
     cd: 0.15, pellets: 1, spread: 0.04, speed: 1000, dmg: 24, life: 0.75, knock: 90, pierce: 3, kind: 'plasma', shake: 2, sfx: 'plasma', len: 39, grip: 18, bounds: [-17, 41, -10, 12] },
-  { id: 'minigun', name: 'Minigun', price: 700, desc: 'A spinning wall of bullets. Nothing gets close.',
-    cd: 0.045, pellets: 1, spread: 0.12, speed: 1350, dmg: 11, life: 0.6, knock: 40, pierce: 1, kind: 'bullet', shake: 1.8, sfx: 'mini', len: 43, grip: 6, bounds: [-10, 44, -13, 15] },
+  // 2026-11-28 (the owner: "very weak, is it a 7.62x51?"): real rifle rounds now, 40 damage through 3 zombies (it was 11 through 1).
+  { id: 'minigun', name: 'Minigun', price: 700, desc: 'Six spinning barrels firing 7.62 rifle rounds: every bullet hits hard and goes through 3 zombies. Nothing gets close.',
+    cd: 0.05, pellets: 1, spread: 0.09, speed: 1700, dmg: 40, life: 0.5, knock: 70, pierce: 3, kind: 'bullet', shake: 2.2, sfx: 'mini', len: 43, grip: 6, bounds: [-10, 44, -13, 15] },
   { id: 'glauncher', name: 'Grenade Launcher', price: 750, desc: 'Lobs grenades in an arc. They bounce once, then BOOM! It aims the arc for you at the zombie you shoot at.',
     cd: 0.55, pellets: 1, spread: 0.01, speed: 820, dmg: 230, life: 1.6, knock: 420, pierce: 1, kind: 'gl', radius: 135, lob: 1100, shake: 3, sfx: 'glaunch', len: 30, grip: 15, kick: 30, bounds: [-21, 31, -12, 14] },
   { id: 'incin', name: 'Heavy Incinerator', price: 850, desc: 'A monster flamethrower. Twice as far and way hotter. Melts whole hordes!',
     cd: 0.03, pellets: 3, spread: 0.15, speed: 780, dmg: 4, life: 0.62, knock: 18, pierce: 99, kind: 'inferno', shake: 0.8, sfx: 'flame', len: 47, grip: 18, bounds: [-21, 51, -9, 15] },
-  { id: 'laser', name: 'Laser Cannon', price: 1000, desc: 'Zaps a beam through EVERY zombie in a line.',
-    cd: 0.32, pellets: 1, spread: 0, speed: 0, dmg: 55, life: 0, range: 950, knock: 120, pierce: 999, kind: 'laser', shake: 3, sfx: 'laser', len: 35, grip: 14, bounds: [-12, 38, -11, 10] },
+  // 2026-11-28 (the owner: "expensive and weak... a giant red laser"): 150 a zap (it was 55), right across the screen, a thick beam (beam = half its width).
+  { id: 'laser', name: 'Laser Cannon', price: 1000, desc: 'A GIANT red laser beam that burns through EVERY zombie in a line, right across the screen.',
+    cd: 0.3, pellets: 1, spread: 0, speed: 0, dmg: 150, life: 0, range: 1500, beam: 12, knock: 160, pierce: 999, kind: 'laser', shake: 5, sfx: 'laser', len: 35, grip: 14, bounds: [-12, 38, -11, 10] },
   { id: 'quad', name: 'Quad Rocket System', price: 1200, desc: 'The ultimate weapon! Four high explosive rockets at once. They fly far, smash through 5 zombies each and end in HUGE explosions.',
     cd: 1.5, pellets: 4, spread: 0.05, speed: 700, dmg: 120, blast: 450, life: 1.0, knock: 330, pierce: 5, kind: 'hrocket', radius: 200, shake: 9, sfx: 'quad', len: 36, grip: 14, kick: 170, bounds: [-16, 38, -21, 16] },
 ];
@@ -225,12 +227,12 @@ function drawGun(c, id, t = 0, loaded = true) {
       c.beginPath(); c.moveTo(-2, -7); c.quadraticCurveTo(4, -13, 9, -7); c.stroke();
       break;
     }
-    case 'laser': {
+    case 'laser': {   // a big white cannon glowing red inside
       fillRR(c, -12, -6, 34, 11, 5, '#e6ebf2');
-      fillRR(c, -2, -3, 20, 4, 2, `rgba(60,255,255,${0.75 + Math.sin(t * 8) * 0.25})`);
+      fillRR(c, -2, -3, 20, 4, 2, `rgba(255,60,50,${0.75 + Math.sin(t * 8) * 0.25})`);
       c.fillStyle = '#9aa3b5'; c.fillRect(21, -5, 12, 8);
       poly(c, [2, -6, 10, -6, 6, -11], '#b8c0cf'); poly(c, [2, 5, 10, 5, 6, 10], '#b8c0cf');
-      circle(c, 35, -1, 2.5, '#5ff');
+      circle(c, 35, -1, 2.8, '#ff4a3a');
       c.fillStyle = '#17181d'; c.fillRect(-1, 4, 4, 5);
       break;
     }

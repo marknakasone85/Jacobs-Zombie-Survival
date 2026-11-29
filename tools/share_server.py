@@ -29,6 +29,8 @@ Security choices:
 
 Usage:  python3 tools/share_server.py [--port 8010] [--hours 3] [--local]
         (--local = only this computer can connect, for testing)
+The Wi-Fi host app (tools/host_app.py, a double-click app for Mac, Windows and Linux) runs this same server
+through start(), with ROOT set to the game files packed inside the app.
 """
 import argparse
 import collections
@@ -37,15 +39,22 @@ import ipaddress
 import json
 import os
 import posixpath
-import resource
 import secrets
 import socket
 import sys
 import threading
 import time
 import urllib.parse
+try:
+    import resource         # macOS and Linux: see more_open_files()
+except ImportError:         # Windows has no such limit to raise
+    resource = None
 
-ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the host app changes it
+# Each kind of game file, named here instead of asking the computer: Windows takes the answer from its
+# settings, which other programs sometimes change (a .js file as "text/plain" would stop the game from loading).
+FILE_TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2",
+              ".txt": "text/plain", "": "application/octet-stream"}
 ALLOWED_PREFIXES = ("/css/", "/js/")
 HOME_NAMES = (".localhost", ".local", ".lan", ".home", ".home.arpa")   # names only a home network uses
 MAX_BODY = 256 * 1024       # biggest message accepted (bytes): the host's game updates
@@ -87,7 +96,8 @@ def game_file(raw_path):
     if path in ("/", "."):
         path = "/index.html"
     # Decode only once. Anything still encoded is a trick address, like %252e%252e for "..".
-    if any(ch in path for ch in "%\\\0") or not allowed(path):
+    # No game file has a ":" either (on Windows it could name another drive or a hidden part of a file).
+    if any(ch in path for ch in "%\\\0:") or not allowed(path):
         return None, None
     full = os.path.realpath(os.path.join(ROOT, *[p for p in path.split("/") if p]))
     if not full.startswith(ROOT + os.sep) or not os.path.isfile(full):
@@ -206,6 +216,7 @@ def janitor():
 class GameOnlyHandler(http.server.SimpleHTTPRequestHandler):
     server_version = "ZombieSurvival"
     sys_version = ""
+    extensions_map = FILE_TYPES
     timeout = IDLE_TIMEOUT   # a connection that goes quiet is dropped (the event stream sends a ping every 10 s)
 
     def __init__(self, *args, **kwargs):
@@ -453,6 +464,14 @@ class ShareServer(http.server.ThreadingHTTPServer):
     """Each device may keep only MAX_CONNS_PER_DEVICE connections open (this computer: any number),
     so a device on the network can't use up every connection and freeze the game."""
     daemon_threads = True
+    # On Windows "reuse the address" would let a second program open the same port and take over
+    # connections: there, ask for the port all to ourselves instead.
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def verify_request(self, request, client_address):
         ip = client_address[0]
@@ -475,6 +494,8 @@ class ShareServer(http.server.ThreadingHTTPServer):
 
 def more_open_files():
     """macOS lets a program have only 256 files and connections open by default: allow more."""
+    if resource is None:
+        return
     try:
         soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
         want = 4096 if hard == resource.RLIM_INFINITY else min(4096, hard)
@@ -495,24 +516,35 @@ def lan_ip():
         s.close()
 
 
-def main():
+def start(port=8010, hours=3, local=False):
+    """Start sharing: the server, the clean-up helper and the switch-off timer. Returns (server, Wi-Fi address
+    or None); the caller then runs server.serve_forever(). OSError if the port is busy.
+    Used by main() and by the Wi-Fi host app (tools/host_app.py)."""
     global ADDRESS
+    more_open_files()
+    server = ShareServer(("127.0.0.1" if local else "0.0.0.0", port), GameOnlyHandler)
+    ip = None if local else lan_ip()
+    ADDRESS = f"http://{ip}:{port}" if ip else f"http://localhost:{port}"
+    threading.Thread(target=janitor, daemon=True).start()
+    timer = threading.Timer(hours * 3600, server.shutdown)
+    timer.daemon = True
+    timer.start()
+    return server, ip
+
+
+def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8010)
     ap.add_argument("--hours", type=float, default=3)
     ap.add_argument("--local", action="store_true")
     args = ap.parse_args()
 
-    host = "127.0.0.1" if args.local else "0.0.0.0"
-    more_open_files()
     try:
-        server = ShareServer((host, args.port), GameOnlyHandler)
+        server, ip = start(args.port, args.hours, args.local)
     except OSError:
         print(f"\n  Port {args.port} is busy. Is the game already being shared in another window?\n")
         sys.exit(1)
 
-    ip = None if args.local else lan_ip()
-    ADDRESS = f"http://{ip}:{args.port}" if ip else f"http://localhost:{args.port}"
     print("\n  Zombie Survival is now shared on your home network!\n")
     if ip:
         print("  On another computer or tablet on the same Wi-Fi, open this in a web browser:\n")
@@ -524,10 +556,6 @@ def main():
     print("  Close this window (or press Ctrl+C) to stop sharing now.\n")
     sys.stdout.flush()
 
-    threading.Thread(target=janitor, daemon=True).start()
-    timer = threading.Timer(args.hours * 3600, server.shutdown)
-    timer.daemon = True
-    timer.start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

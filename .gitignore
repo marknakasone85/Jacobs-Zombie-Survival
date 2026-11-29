@@ -5,3 +5,4 @@ __pycache__/
 artifact.html
 artifact-preview.html
 dist/
+build/

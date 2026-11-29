@@ -21,7 +21,7 @@ Ammo never runs out. (made by a 9 year old with Claude Code)
   - **Android:** tap Chrome's **⋮** menu, then **Add to Home screen** (or **Install app**).
 
   The game gets its own zombie icon and opens full screen. Once it has been opened with internet, it also works in airplane mode, and it updates itself whenever you open it online. (On an iPhone or iPad the home-screen game keeps its own save, separate from the one in Safari.) Chrome and Edge on a computer can install it the same way.
-- **With friends on your home Wi-Fi (2 to 4 players):** see [Playing together on Wi-Fi](#playing-together-on-wi-fi-2-to-4-players) below.
+- **With friends on your home Wi-Fi (2 to 4 players):** download the **Wi-Fi host app** for Mac, Windows or Linux from the [Releases page](https://github.com/marknakasone85/Jacobs-Zombie-Survival/releases) and double-click it: a small window shares the game on your home Wi-Fi, no typing in a terminal. See [Playing together on Wi-Fi](#playing-together-on-wi-fi-2-to-4-players) below.
 
 Your coins, guns and levels are saved in the web browser you play in. To take them to another browser or device (or to the game on your phone's home screen), press **Move my progress** on the title screen: copy your save code there and paste it on the other device.
 
@@ -265,9 +265,11 @@ On a PlayStation controller A is ✕, B is ◯, X is □, Y is △, LB/RB are L1
 
 Everyone plays on their own computer, tablet or phone, on the same home Wi-Fi. Up to 4 players fight the waves and the whole campaign together.
 
-1. **On the host computer** (the one with the game folder): double-click **`share-on-network.command`**. A window opens with this computer's Wi-Fi address, like `http://<wifi-network-address>:8010`. Keep it open while you play.
-   - The first time, macOS may ask whether Python can accept incoming network connections. Click **Allow**, or nobody else can connect.
-2. **Host:** open **http://localhost:8010** on that computer, press **WI-FI**, then **HOST A GAME**. A 4-number **join code** appears.
+1. **On the host computer** (a Mac, Windows or Linux computer; phones and tablets can join but not host), start the sharing:
+   - **The Wi-Fi host app (easiest):** on the [Releases page](https://github.com/marknakasone85/Jacobs-Zombie-Survival/releases), under **Assets**, download `Zombie-Survival-<version>-Mac.zip`, `-Windows.zip` or `-Linux.tar.gz`. Unzip it and double-click **Zombie Survival**. A small window shows this computer's Wi-Fi address for your friends, like `http://<wifi-network-address>:8010`, and opens the game. Keep the window open while you play.
+     - The app isn't from the App Store or the Microsoft Store, so the first time the computer asks you to trust it. **Mac:** press Done, then **System Settings > Privacy & Security > Open Anyway**. **Windows:** extract the ZIP first, then **More info > Run anyway**, and if Windows asks about networks, tick **Private networks** and press **Allow**. The **READ ME FIRST** file in the download says the same.
+   - **Or, with the game folder on a Mac:** double-click **`share-on-network.command`**. The first time, macOS may ask whether Python can accept incoming network connections. Click **Allow**, or nobody else can connect.
+2. **Host:** press **PLAY ON THIS COMPUTER** in the app's window (or open **http://localhost:8010** on that computer), press **WI-FI**, then **HOST A GAME**. A 4-number **join code** appears.
    - Host in **one window only**. If you press HOST A GAME in a second window, the first one stops (it says so), and friends need the new code.
 3. **Everyone else:** open the address from the sharing window (it looks like `http://<wifi-network-address>:8010`) in a web browser, press **WI-FI**, type the code and press **JOIN**. (Other devices only see JOIN: hosting only works on the sharing computer.)
    - **Phones:** use Safari on an iPhone (Chrome on an iPhone has to be allowed "Local Network" in the iPhone's Settings first). Turn the phone sideways.
@@ -279,7 +281,7 @@ Everyone plays on their own computer, tablet or phone, on the same home Wi-Fi. U
 - **P** opens a menu. Wi-Fi games never pause, because your friends are still playing!
 - The join code is always shown at the bottom left of the screen.
 - If someone's connection drops, the game tries to reconnect by itself. A phone that locks its screen or switches apps for a moment stays in the game. A friend who's gone for 25 seconds is taken out of the game and can rejoin with the same code.
-- The sharing window switches off after 3 hours. If friends suddenly can't connect, start `share-on-network.command` again.
+- The sharing switches off after 3 hours. If friends suddenly can't connect, start the app (or `share-on-network.command`) again.
 
 How it works: the host's computer runs the real game. The others send their button presses and draw what the host sends back, about 25 updates a second, roughly 1-4 KB each. The host's game keeps running even if its window is hidden or in a background tab.
 
@@ -320,6 +322,7 @@ Open `js/levels.js` and copy one of the entries in `LEVELS`. The comment at the 
 - `js/net.js`, `js/netgame.js`: Wi-Fi co-op (connection, lobby, sending the game to friends)
 - `js/game.js`: waves, coins, the shop, the HUD and the game loop
 - `share-on-network.command`, `tools/share_server.py`: shares the game on your home Wi-Fi
+- `tools/host_app.py`: the Wi-Fi host app's window (the same share server). `tools/build_host_app.py` packs it into an app with PyInstaller, `tools/test_host_app.py` tests a packed app, and GitHub builds and tests the Mac, Windows and Linux apps for every release (`.github/workflows/host-app.yml`)
 - `tools/dev_server.py`: a test server for this computer only (it shows the whole folder, but never hidden files)
 - `tools/make_release.py`: makes the download ZIP for a GitHub Release (just the game, the Wi-Fi share, the README and the license)
 - `tools/make_artifact.py`: makes `artifact.html`, the page for the Claude Artifact

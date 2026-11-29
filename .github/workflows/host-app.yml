@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: Mac, os: macos-14, py: python3 }
+          - { kind: Mac, os: macos-latest, py: python3 }   # GitHub retires old Mac machines (macos-14 is gone)
           - { kind: Windows, os: windows-2022, py: python }
           - { kind: Linux, os: ubuntu-22.04, py: python }
     defaults:

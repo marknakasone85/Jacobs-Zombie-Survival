@@ -10,7 +10,7 @@ A side-scrolling zombie shooter. You're a regular civilian with a pistol and the
 Blast them, grab the coins they drop, find the coins hidden around each map, and buy bigger guns in the shop.
 Ammo never runs out. (made by a 9 year old with Claude Code)
 
-**Version 1.0, the first edition**: 17 levels, end credits and all. Part 2 is coming as a new game.
+**Version 1.0.1, the first edition**: 17 levels, end credits and all. Part 2 is coming as a new game.
 
 ## Play it
 

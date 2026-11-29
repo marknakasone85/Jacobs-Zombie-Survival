@@ -1,7 +1,7 @@
 'use strict';
 // Shared constants, helpers, input, save data and world state for ZOMBIE SURVIVAL.
 
-const VERSION = '1.0';            // shown on the title screen and in the credits; tools/make_release.py names the download after it
+const VERSION = '1.0.1';          // shown on the title screen and in the credits; tools/make_release.py names the download after it
 const W = 960, H = 540;            // the game is always drawn at 960x540 (16:9), then scaled to fit
 const RES = 2;                     // canvas pixels per game pixel (keeps everything sharp)
 const GROUND = 468;                // y of the ground everybody walks on
